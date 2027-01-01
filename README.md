@@ -1,8 +1,10 @@
 # Dose YouTube
 
-YouTube sur iPhone, avec tes limites. Gratuit et open source (licence MIT).
+YouTube sur iPhone et Android, avec tes limites. Gratuit et open source (licence MIT).
 Le site officiel de YouTube s'ouvre dans l'appli, qui applique tes réglages.
 Dose n'est pas liée à YouTube ni à Google.
+
+**[Télécharger](https://github.com/k-evo-dev/dose-youtube/releases/latest)** · **[Manuel d'installation](INSTALLATION.md)**
 
 ![Aperçu](apercu/dose-youtube.png)
 ![Réglages](apercu/dose-reglages.png)
@@ -25,16 +27,18 @@ Photos : picsum.photos (Unsplash).
 - Temps restant à l'écran et bilan de la semaine, gardés sur le téléphone.
 
 En bas : Accueil, menu (abonnements, historique, J’aime, playlists), À regarder plus tard. Le profil s'ouvre avec ta photo, en haut.
-La barre est en Liquid Glass à partir d'iOS 26, en verre dépoli avant (iOS 16 minimum).
+La barre est en Liquid Glass à partir d'iOS 26, en verre dépoli avant (iOS 16 minimum). Sur Android, elle est translucide.
 
-## Construire et installer
+## Construire soi-même
 
-1. Mets ce dossier dans un dépôt GitHub **public**, avec le dossier caché `.github`.
-2. Onglet **Actions** : attends la fin de « Construire Dose YouTube », puis télécharge `DoseYouTube-iPhone`.
-3. Installe `DoseYouTube.ipa` avec Sideloadly ou AltStore et un compte Apple gratuit.
-   Limite d'Apple : l'appli doit être **rafraîchie tous les 7 jours**.
+Mets ce dossier dans un dépôt GitHub **public**, avec le dossier caché `.github`. À chaque envoi, GitHub fabrique
+`DoseYouTube.ipa` (iPhone) et `DoseYouTube.apk` (Android), les essaie, puis les publie dans **Releases**.
 
-Liens reconnus : `doseyt://youtube`, `doseyt://later`, `doseyt://open?u=` suivi d'un lien YouTube encodé.
+Les filtres (`Web/dose.js`) sont communs. L'iPhone est dans `Sources/`, Android dans `android/`.
+La clé de signature Android vient des secrets `DOSE_CLE` (fichier PKCS12 en base64) et `DOSE_CLE_MOT`. Sans eux,
+l'APK a une clé jetable : il faut alors désinstaller avant une mise à jour.
+
+Liens reconnus sur iPhone : `doseyt://youtube`, `doseyt://later`, `doseyt://open?u=` suivi d'un lien YouTube encodé.
 
 ## Limites connues
 

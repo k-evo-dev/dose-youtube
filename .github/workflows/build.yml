@@ -1,15 +1,17 @@
 name: Construire Dose YouTube
 on:
   push:
+    branches: [main, android] # la branche android ne fabrique que l'APK
   workflow_dispatch:
 
 # Un nouvel envoi remplace la fabrication précédente.
 concurrency:
-  group: dose-youtube
+  group: dose-youtube-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   iphone:
+    if: github.ref == 'refs/heads/main'
     # macOS 26 : son Xcode connaît Liquid Glass. Les Mac Intel sont moins demandés.
     runs-on: macos-26-intel
     steps:
@@ -31,6 +33,7 @@ jobs:
 
   # Ouvre l'appli sur un iPhone virtuel et prend des captures d'écran.
   essai:
+    if: github.ref == 'refs/heads/main'
     runs-on: macos-26-intel
     steps:
       - uses: actions/checkout@v4
@@ -67,3 +70,65 @@ jobs:
         with:
           name: captures
           path: captures
+
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node Web/test.js
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.10.2
+      - name: Fabriquer
+        env:
+          DOSE_CLE: ${{ secrets.DOSE_CLE }}
+          DOSE_CLE_MOT: ${{ secrets.DOSE_CLE_MOT }}
+        run: |
+          if [ -n "$DOSE_CLE" ]; then
+            echo "$DOSE_CLE" | base64 -d > "$RUNNER_TEMP/dose.p12"
+            export DOSE_CLE_FICHIER="$RUNNER_TEMP/dose.p12"
+          fi
+          gradle -p android assembleRelease assembleDebug
+          rm -f "$RUNNER_TEMP/dose.p12"
+      - run: cp android/app/build/outputs/apk/release/app-release.apk DoseYouTube.apk
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DoseYouTube-Android
+          path: DoseYouTube.apk
+      # Ouvre l'appli sur un Android virtuel : accueil, vidéo, petit lecteur, retour en grand.
+      - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          script: bash android/essai.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: captures-android
+          path: captures
+
+  # Met les deux applis et le manuel sur la page de téléchargement, si tout a marché.
+  publier:
+    needs: [iphone, essai, android]
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: DoseYouTube-*
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "v1.${{ github.run_number }}" DoseYouTube.ipa DoseYouTube.apk INSTALLATION.md
+          --target "$GITHUB_SHA" --title "Dose YouTube 1.${{ github.run_number }}" --notes-file INSTALLATION.md

@@ -5,3 +5,8 @@ build/
 Payload/
 *.ipa
 .claude/
+.gradle/
+local.properties
+*.p12
+*.jks
+*.keystore

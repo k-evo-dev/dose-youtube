@@ -1,0 +1,811 @@
+package org.dose.youtube;
+
+import android.animation.ValueAnimator;
+import android.app.Activity;
+import android.content.Intent;
+import android.content.pm.ActivityInfo;
+import android.content.res.ColorStateList;
+import android.content.res.Configuration;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Color;
+import android.graphics.Rect;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.util.Patterns;
+import android.view.Gravity;
+import android.view.GestureDetector;
+import android.view.Menu;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.ViewGroup.LayoutParams;
+import android.view.WindowInsets;
+import android.webkit.CookieManager;
+import android.webkit.WebChromeClient;
+import android.webkit.WebStorage;
+import android.widget.FrameLayout;
+import android.widget.ImageButton;
+import android.widget.LinearLayout;
+import android.widget.PopupMenu;
+import android.widget.ProgressBar;
+import android.widget.TextView;
+import java.io.IOException;
+import java.io.InputStream;
+import java.net.URL;
+import java.util.Scanner;
+import java.util.regex.Matcher;
+import org.json.JSONObject;
+
+/** L'écran principal : YouTube, les limites, la barre du bas et le petit lecteur. */
+public class MainActivity extends Activity implements Page.Listener {
+    static final String FORGET = "forget";
+    private static final String[][] MENU = {
+        {"Abonnements", "/feed/subscriptions"}, {"Historique", "/feed/history"},
+        {"Vidéos J’aime", "/playlist?list=LL"}, {"Playlists", "/feed/playlists"}
+    };
+
+    /** Ce que la page dit de la vidéo. */
+    private static final class Playing {
+        String video = "";
+        boolean ended;
+        int left;
+    }
+
+    private Store store;
+    private String script;
+    private final Handler clock = new Handler(Looper.getMainLooper());
+    private boolean shown;
+    private boolean dark;
+
+    private FrameLayout root;
+    private LinearLayout screen;
+    private FrameLayout stage;
+    private LinearLayout top;
+    private Ui.Level level;
+    private TextView minutes;
+    private ImageButton hourglass;
+    private ImageButton avatar;
+    private ProgressBar progress;
+    private LinearLayout bar;
+    private LinearLayout shortBar;
+    private TextView shortCount;
+    private TextView banner;
+    private View gateView;
+    private View failure;
+    private View welcome;
+    private String gate = "";
+    private String barKey = "";
+
+    private Page page;
+    private Page mini;
+    private FrameLayout controls;
+    private ImageButton toggle;
+    private ValueAnimator moving;
+    private Playing main = new Playing();
+    private Playing small = new Playing();
+    private String path = "/";
+    /** Dernière page sans vidéo : on y revient quand la vidéo passe en petit. */
+    private String lastList = "/";
+    private boolean reel, noVideo, later, covered, signingIn, failed;
+    private double speed = 1;
+    /** Vidéo commencée avant la limite, qu'on laisse finir. */
+    private String allowed = "";
+    private String config = "";
+    private String avatarUrl = "";
+
+    private View fullscreen;
+    private WebChromeClient.CustomViewCallback fullscreenCallback;
+
+    private final Runnable tick = new Runnable() {
+        @Override
+        public void run() {
+            second();
+            clock.postDelayed(this, 1000);
+        }
+    };
+
+    @Override
+    protected void onCreate(Bundle state) {
+        store = new Store(this);
+        dark = store.dark();
+        setTheme(dark ? R.style.Sombre : R.style.Clair);
+        super.onCreate(state);
+        store.forgetOldDays();
+        try (InputStream in = getAssets().open("dose.js"); Scanner scanner = new Scanner(in, "UTF-8")) {
+            script = scanner.useDelimiter("\\A").next();
+        } catch (IOException e) {
+            throw new IllegalStateException(e);
+        }
+        build();
+        page = new Page(this, script, this);
+        stage.addView(page, 0, fill());
+        String link = linkIn(getIntent());
+        refresh();
+        page.open(link != null && state == null ? link : "/");
+        if (!store.on("welcomed")) showWelcome();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (store.dark() != dark) { // le site suit le thème de l'écran
+            recreate();
+            return;
+        }
+        shown = true;
+        page.onResume();
+        if (mini != null) mini.onResume();
+        paint();
+        refresh();
+        clock.removeCallbacks(tick);
+        clock.postDelayed(tick, 1000);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        shown = false;
+        clock.removeCallbacks(tick);
+        // Hors de l'appli, le temps ne serait plus compté : la vidéo s'arrête.
+        refresh();
+        page.onPause();
+        if (mini != null) mini.onPause();
+        CookieManager.getInstance().flush();
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        page.destroy();
+        if (mini != null) mini.destroy();
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (intent.getBooleanExtra(FORGET, false)) {
+            forgetEverything();
+            return;
+        }
+        String link = linkIn(intent);
+        if (link != null) open(link);
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration next) {
+        super.onConfigurationChanged(next);
+        refresh();
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (fullscreen != null) onFullscreen(null, null);
+        else if (page.canGoBack()) goBack();
+        else super.onBackPressed();
+    }
+
+    /** Un lien YouTube ouvert ou partagé vers Dose, ou null. */
+    private static String linkIn(Intent intent) {
+        if (intent == null) return null;
+        String text = Intent.ACTION_VIEW.equals(intent.getAction()) ? intent.getDataString()
+            : Intent.ACTION_SEND.equals(intent.getAction()) ? intent.getStringExtra(Intent.EXTRA_TEXT) : null;
+        if (text == null) return null;
+        Matcher match = Patterns.WEB_URL.matcher(text);
+        while (match.find()) {
+            Uri link = Uri.parse(match.group());
+            if (!"https".equals(link.getScheme()) || !Page.isYouTube(link)) continue;
+            // www et youtu.be renvoient vers la version mobile, mais perdent parfois la vidéo.
+            if ("youtu.be".equals(link.getHost())) return "/watch?v=" + Uri.encode(link.getLastPathSegment());
+            return link.buildUpon().authority("m.youtube.com").build().toString();
+        }
+        return null;
+    }
+
+    // --- Construction de l'écran ---
+
+    private int dp(float value) { return Ui.dp(this, value); }
+
+    private static FrameLayout.LayoutParams fill() {
+        return new FrameLayout.LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT);
+    }
+
+    private FrameLayout.LayoutParams at(int gravity, int width, int height) {
+        return new FrameLayout.LayoutParams(width, height, gravity);
+    }
+
+    private int ink() { return Ui.isLight(store.background()) ? 0xFF0F0F0F : Color.WHITE; }
+
+    private void build() {
+        root = new FrameLayout(this);
+        screen = Ui.column(this);
+        root.addView(screen, fill());
+
+        top = new LinearLayout(this);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        top.setPadding(dp(16), 0, dp(6), 0);
+        level = new Ui.Level(this, 1);
+        top.addView(level, new LinearLayout.LayoutParams(dp(18), dp(20)));
+        minutes = Ui.text(this, "", 15, 0, true);
+        minutes.setPadding(dp(10), 0, dp(4), 0);
+        top.addView(minutes);
+        hourglass = Ui.icon(this, R.drawable.ic_hourglass, "Cette vidéo est plus longue que ton temps restant",
+            Ui.RED, view -> say("Cette vidéo est plus longue que ton temps restant"));
+        hourglass.setPadding(dp(9), dp(9), dp(9), dp(9));
+        hourglass.setScaleType(ImageButton.ScaleType.FIT_CENTER);
+        top.addView(hourglass, new LinearLayout.LayoutParams(dp(36), dp(38)));
+        top.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
+        ImageButton settings = Ui.icon(this, R.drawable.ic_settings, "Réglages", 0,
+            view -> startActivity(new Intent(this, SettingsActivity.class)));
+        settings.setTag("encre");
+        avatar = Ui.icon(this, R.drawable.ic_person, "Mon profil YouTube", 0, view -> open("/feed/library"));
+        avatar.setTag("encre");
+        for (ImageButton button : new ImageButton[] {settings, avatar}) {
+            button.setPadding(dp(11), dp(9), dp(11), dp(9));
+            button.setScaleType(ImageButton.ScaleType.FIT_CENTER);
+            top.addView(button, new LinearLayout.LayoutParams(dp(42), dp(38)));
+        }
+        screen.addView(top);
+
+        stage = new FrameLayout(this);
+        screen.addView(stage, new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, 0, 1));
+        stage.addOnLayoutChangeListener((view, l, t, r, b, ol, ot, or, ob) -> {
+            if (r - l != or - ol || b - t != ob - ot) placeMini(1);
+        });
+        buildControls();
+        progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
+        progress.setProgressTintList(ColorStateList.valueOf(Ui.RED));
+        progress.setProgressBackgroundTintList(ColorStateList.valueOf(Color.TRANSPARENT));
+        stage.addView(progress, at(Gravity.TOP, LayoutParams.MATCH_PARENT, dp(3)));
+        bar = new LinearLayout(this);
+        bar.setPadding(dp(5), dp(5), dp(5), dp(5));
+        bar.setElevation(dp(6));
+        FrameLayout.LayoutParams low = at(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, dp(300), dp(60));
+        low.bottomMargin = dp(18);
+        stage.addView(bar, low);
+        failure = Ui.ink(this, 0, "YouTube ne s’ouvre pas", "Vérifie ta connexion internet, puis réessaie.",
+            Ui.button(this, "Réessayer", true, view -> {
+                failed = false;
+                page.reload();
+                refresh();
+            }));
+        stage.addView(failure, fill());
+        banner = Ui.text(this, "", 15, Color.WHITE, true);
+        banner.setPadding(dp(20), dp(12), dp(20), dp(12));
+        banner.setBackground(Ui.pill(this, Ui.RED, 0));
+        banner.setElevation(dp(8));
+        banner.setVisibility(View.GONE);
+        banner.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+        FrameLayout.LayoutParams under = at(Gravity.TOP | Gravity.CENTER_HORIZONTAL, LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
+        under.setMargins(dp(12), dp(12), dp(12), 0);
+        stage.addView(banner, under);
+
+        shortBar = new LinearLayout(this);
+        shortBar.setGravity(Gravity.CENTER_VERTICAL);
+        shortBar.setPadding(dp(16), dp(10), dp(16), dp(10));
+        shortBar.setBackgroundColor(Ui.COAL);
+        shortCount = Ui.text(this, "", 15, Color.WHITE, true);
+        shortBar.addView(shortCount, new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1));
+        shortBar.addView(Ui.button(this, "Retour", true, view -> goBack()));
+        screen.addView(shortBar);
+
+        setContentView(root);
+        root.setOnApplyWindowInsetsListener((view, insets) -> {
+            if (Build.VERSION.SDK_INT >= 30) {
+                android.graphics.Insets safe = insets.getInsets(WindowInsets.Type.systemBars()
+                    | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime());
+                root.setPadding(safe.left, safe.top, safe.right, safe.bottom);
+                return WindowInsets.CONSUMED;
+            }
+            root.setPadding(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
+                insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
+            return insets.consumeSystemWindowInsets();
+        });
+    }
+
+    /** Couleurs de l'appli, selon le thème choisi. */
+    private void paint() {
+        int back = store.background();
+        root.setBackgroundColor(back);
+        top.setBackgroundColor(back);
+        minutes.setTextColor(ink());
+        for (int i = 0; i < top.getChildCount(); i++) {
+            View child = top.getChildAt(i);
+            if ("encre".equals(child.getTag())) ((ImageButton) child).setImageTintList(ColorStateList.valueOf(ink()));
+        }
+        if (avatar.getTag() == null) avatar.setImageTintList(null);
+        getWindow().setStatusBarColor(back);
+        getWindow().setNavigationBarColor(back);
+        boolean light = Ui.isLight(back);
+        root.setSystemUiVisibility(light ? View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR : 0);
+        bar.setBackground(Ui.pill(this, light ? 0xE6FFFFFF : 0xE6262626, light ? 0x22000000 : 0x33FFFFFF));
+        barKey = "";
+    }
+
+    /** La barre du bas, icônes seules. Shorts n'apparaît que si les réglages le laissent ouvert. */
+    private void drawBar() {
+        String current = later ? "later" : reel ? "shorts" : path.equals("/") ? "home"
+            : path.equals("/feed/subscriptions") ? store.on("hideSuggestions") ? "home" : "menu"
+            : path.matches("/feed/(history|playlists|library)") ? "menu" : "";
+        boolean shorts = store.text("reels").equals("all");
+        String key = current + shorts;
+        if (key.equals(barKey)) return;
+        barKey = key;
+        bar.removeAllViews();
+        addTab("home", R.drawable.ic_home, "Accueil", current, view -> {
+            if (!current.equals("home")) open("/");
+            else if (page.getScrollY() > 0) page.evaluateJavascript("scrollTo({top:0,behavior:'smooth'})", null);
+            else page.reload();
+        });
+        if (shorts) addTab("shorts", R.drawable.ic_shorts, "Shorts", current, view -> open("/shorts"));
+        addTab("menu", R.drawable.ic_menu, "Abonnements, historique et listes", current, view -> {
+            PopupMenu menu = new PopupMenu(this, view, Gravity.CENTER_HORIZONTAL);
+            for (int i = 0; i < MENU.length; i++) menu.getMenu().add(Menu.NONE, i, i, MENU[i][0]);
+            menu.setOnMenuItemClickListener(item -> {
+                open(MENU[item.getItemId()][1]);
+                return true;
+            });
+            menu.show();
+        });
+        addTab("later", R.drawable.ic_later, "À regarder plus tard", current, view -> open("/playlist?list=WL"));
+    }
+
+    private void addTab(String name, int image, String label, String current, View.OnClickListener action) {
+        boolean on = name.equals(current);
+        ImageButton tab = Ui.icon(this, image, label, on ? Color.WHITE : ink(), action);
+        if (on) tab.setBackground(Ui.ripple(Ui.pill(this, Ui.RED, 0)));
+        tab.setSelected(on);
+        bar.addView(tab, new LinearLayout.LayoutParams(0, LayoutParams.MATCH_PARENT, 1));
+    }
+
+    private void say(String text) {
+        banner.setText(text);
+        banner.setVisibility(View.VISIBLE);
+        clock.removeCallbacks(hush);
+        clock.postDelayed(hush, 6000);
+    }
+    private final Runnable hush = () -> banner.setVisibility(View.GONE);
+
+    private void showWelcome() {
+        int[] choice = {1};
+        TextView[] modes = new TextView[3];
+        Runnable draw = () -> {
+            for (int i = 0; i < 3; i++) {
+                modes[i].setBackground(Ui.ripple(Ui.pill(this, i == choice[0] ? 0x33E6002E : 0, i == choice[0] ? Ui.RED : 0x55FFFFFF)));
+                modes[i].setSelected(i == choice[0]);
+            }
+        };
+        View[] content = new View[4];
+        for (int i = 0; i < 3; i++) {
+            int mode = i;
+            modes[i] = Ui.text(this, Store.MODES[i] + "\n" + Store.SUMMARIES[i], 15, Color.WHITE, false);
+            modes[i].setPadding(dp(22), dp(12), dp(22), dp(12));
+            modes[i].setOnClickListener(view -> {
+                choice[0] = mode;
+                draw.run();
+            });
+            content[i] = modes[i];
+        }
+        content[3] = Ui.button(this, "Ouvrir YouTube", true, view -> {
+            store.applyMode(choice[0]);
+            store.set("welcomed", true);
+            root.removeView(welcome);
+            welcome = null;
+            refresh();
+        });
+        draw.run();
+        welcome = Ui.ink(this, 0.55f, "Ta dose de YouTube, pas plus",
+            "Choisis un mode pour commencer. Tout se change ensuite dans les réglages.", content);
+        root.addView(welcome, fill());
+        refresh();
+    }
+
+    // --- Limites ---
+
+    private Playing playing() { return main.video.isEmpty() ? small : main; }
+
+    /** Temps écoulé ou nuit, mais la vidéo en cours se termine. */
+    private boolean finishing() {
+        return (store.isNight() || store.remaining() == 0) && !allowed.isEmpty()
+            && allowed.equals(playing().video) && !playing().ended;
+    }
+
+    private String gateNow() {
+        if (signingIn) return "";
+        if (!finishing()) {
+            if (store.isNight()) return "night";
+            if (store.remaining() == 0) return "time";
+        }
+        return noVideo ? "videos" : "";
+    }
+
+    private void second() {
+        int before = store.remaining();
+        if (shown && welcome == null && !failed && !signingIn && gateNow().isEmpty()) store.addSecond();
+        if (!store.isNight() && store.remaining() != 0) allowed = store.on("finishVideo") ? playing().video : "";
+        else if (!finishing()) allowed = "";
+        // La dernière vidéo se finit en grand : on ne navigue plus derrière.
+        if (finishing() && mini != null) restore();
+        if (before == 301 && store.remaining() == 300 && store.number("minutes") > 5 && !store.extraTaken()) {
+            say("Plus que 5 minutes aujourd’hui");
+        }
+        refresh();
+    }
+
+    /** Remet l'écran et la page d'accord avec les réglages et les compteurs. */
+    private void refresh() {
+        if (page == null) return;
+        String now = gateNow();
+        boolean stopped = now.equals("night") || now.equals("time") || !shown || welcome != null;
+        String next = store.config(finishing(), stopped);
+        if (!next.equals(config)) {
+            config = next;
+            page.apply(config, speed);
+            if (mini != null) mini.apply(config, speed);
+        }
+        if (!now.equals(gate)) showGate(now);
+
+        int rest = store.remaining();
+        boolean shows = store.on("showRemaining") && rest >= 0;
+        level.setVisibility(shows ? View.VISIBLE : View.GONE);
+        minutes.setVisibility(shows ? View.VISIBLE : View.GONE);
+        if (shows) {
+            level.show(rest / (store.number("minutes") * 60f));
+            String text = rest < 60 ? "moins d’une minute" : rest / 60 + " min";
+            if (!text.contentEquals(minutes.getText())) minutes.setText(text);
+        }
+        hourglass.setVisibility(store.on("warnLong") && now.isEmpty() && rest >= 0 && playing().left > rest ? View.VISIBLE : View.GONE);
+        boolean single = reel && store.text("reels").equals("single") && now.isEmpty();
+        shortBar.setVisibility(single ? View.VISIBLE : View.GONE);
+        if (single) {
+            shortCount.setText(store.number("videos") > 0
+                ? "Un seul Short\n" + store.videos(0) + " sur " + store.number("videos") + " vidéos aujourd’hui" : "Un seul Short");
+        }
+        failure.setVisibility(failed && now.isEmpty() ? View.VISIBLE : View.GONE);
+        boolean flat = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
+        boolean showsBar = now.isEmpty() && !single && !failed && !signingIn && !covered && !flat;
+        bar.setVisibility(showsBar ? View.VISIBLE : View.GONE);
+        drawBar();
+        int over = now.isEmpty() && !failed ? View.VISIBLE : View.INVISIBLE;
+        controls.setVisibility(mini != null ? over : View.GONE);
+    }
+
+    private void showGate(String next) {
+        gate = next;
+        if (gateView != null) stage.removeView(gateView);
+        gateView = null;
+        if (next.isEmpty()) return;
+        if (fullscreen != null) onFullscreen(null, null);
+        if (next.equals("night")) {
+            String end = Store.hour(store.number("nightEnd"));
+            gateView = Ui.ink(this, 0.3f, "YouTube dort jusqu’à " + end,
+                "Tu as choisi de le bloquer de " + Store.hour(store.number("nightStart")) + " à " + end + ".");
+        } else if (next.equals("videos")) {
+            gateView = Ui.ink(this, 0, "Plus de vidéos aujourd’hui", "Tu as atteint ta limite de " + store.number("videos")
+                + " vidéos. Tu peux encore chercher, et ranger des vidéos pour plus tard.",
+                Ui.button(this, "Revenir en arrière", true, view -> goBack()));
+        } else if (store.on("extra") && !store.extraTaken()) {
+            TextView once = Ui.text(this, "Une seule rallonge par jour", 15, Ui.MIST, false);
+            once.setGravity(Gravity.CENTER);
+            gateView = Ui.ink(this, 0, "Ta dose du jour est finie", "YouTube revient " + store.reopening() + ".",
+                Ui.button(this, "5 minutes de plus", false, view -> {
+                    store.takeExtra();
+                    refresh();
+                }), once);
+        } else {
+            gateView = Ui.ink(this, 0, "Ta dose du jour est finie", "YouTube revient " + store.reopening() + ".");
+        }
+        gateView.setElevation(dp(10));
+        stage.addView(gateView, fill());
+    }
+
+    // --- Navigation ---
+
+    private void open(String address) {
+        failed = false;
+        page.open(address);
+        refresh();
+    }
+
+    private void goBack() {
+        if (page.canGoBack()) page.goBack(); else open("/");
+    }
+
+    private void forgetPage(String next) {
+        path = next;
+        reel = noVideo = later = covered = false;
+        main = new Playing();
+    }
+
+    private void forgetEverything() {
+        closeMini();
+        CookieManager.getInstance().removeAllCookies(null);
+        WebStorage.getInstance().deleteAllData();
+        page.clearCache(true);
+        showAvatar("");
+        open("/");
+    }
+
+    // --- Ce que disent les pages ---
+
+    @Override
+    public void onMessage(Page from, JSONObject message) {
+        String type = message.optString("type");
+        boolean isMini = from == mini;
+        if (!isMini && from != page) return;
+        Playing state = isMini ? small : main;
+        switch (type) {
+            case "video":
+                store.addVideo();
+                break;
+            case "left":
+                state.left = message.optInt("seconds");
+                break;
+            case "speed":
+                speed = message.optDouble("value", 1);
+                config = ""; // les prochaines pages gardent cette vitesse
+                break;
+            case "avatar":
+                if (!isMini) showAvatar(message.optString("url"));
+                break;
+            case "mini":
+                if (!isMini) minimize();
+                break;
+            case "page":
+                String video = message.optString("video");
+                if (isMini && (video.isEmpty() || message.optBoolean("noVideo"))) {
+                    closeMini();
+                    break;
+                }
+                state.video = video;
+                state.ended = message.optBoolean("ended");
+                if (isMini) {
+                    boolean stopped = message.optBoolean("stopped");
+                    toggle.setImageResource(stopped ? R.drawable.ic_play : R.drawable.ic_pause);
+                    toggle.setContentDescription(stopped ? "Lire" : "Pause");
+                    break;
+                }
+                path = message.optString("path", "/");
+                reel = message.optBoolean("reel");
+                noVideo = message.optBoolean("noVideo");
+                later = message.optBoolean("later");
+                covered = message.optBoolean("covered");
+                if (video.isEmpty()) lastList = message.optString("address", "/");
+                else closeMini(); // une autre vidéo est ouverte
+                break;
+            default:
+                return;
+        }
+        refresh();
+    }
+
+    @Override
+    public void onProgress(Page from, int percent) {
+        if (from != page) return;
+        progress.setProgress(percent);
+        progress.setVisibility(percent < 100 ? View.VISIBLE : View.GONE);
+    }
+
+    @Override
+    public void onStarted(Page from, Uri url) {
+        if (from != page) return;
+        failed = false;
+        signingIn = Page.isSignIn(url);
+        // Sur YouTube, c'est dose.js qui donne l'adresse. Ailleurs (connexion), elle vient d'ici.
+        if (signingIn) forgetPage(url.getPath() == null ? "/" : url.getPath());
+        refresh();
+    }
+
+    @Override
+    public void onFailed(Page from) {
+        if (from != page) return;
+        failed = true;
+        refresh();
+    }
+
+    @Override
+    public void onGone(Page from) {
+        // Android a fermé la page pour libérer de la mémoire.
+        if (from == mini) {
+            closeMini();
+        } else if (from == page) {
+            stage.removeView(page);
+            page.destroy();
+            forgetPage("/");
+            page = new Page(this, script, this);
+            stage.addView(page, 0, fill());
+            config = "";
+            refresh();
+            page.open(lastList);
+        }
+    }
+
+    private void showAvatar(String url) {
+        if (url.equals(avatarUrl)) return;
+        avatarUrl = url;
+        if (!url.startsWith("https://")) {
+            avatar.setTag("encre");
+            avatar.setImageResource(R.drawable.ic_person);
+            paint();
+            refresh();
+            return;
+        }
+        new Thread(() -> {
+            try (InputStream in = new URL(url).openStream()) {
+                Bitmap photo = BitmapFactory.decodeStream(in);
+                if (photo == null) return;
+                runOnUiThread(() -> {
+                    if (!url.equals(avatarUrl)) return;
+                    android.graphics.drawable.Drawable round = round(photo);
+                    avatar.setTag(null);
+                    avatar.setImageTintList(null);
+                    avatar.setImageDrawable(round);
+                });
+            } catch (IOException e) { /* l'icône reste */ }
+        }).start();
+    }
+
+    private android.graphics.drawable.Drawable round(Bitmap photo) {
+        int side = Math.min(photo.getWidth(), photo.getHeight());
+        Bitmap circle = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888);
+        android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        paint.setShader(new android.graphics.BitmapShader(photo, android.graphics.Shader.TileMode.CLAMP, android.graphics.Shader.TileMode.CLAMP));
+        new android.graphics.Canvas(circle).drawCircle(side / 2f, side / 2f, side / 2f, paint);
+        return new android.graphics.drawable.BitmapDrawable(getResources(), circle);
+    }
+
+    // --- Plein écran ---
+
+    @Override
+    public void onFullscreen(View view, WebChromeClient.CustomViewCallback callback) {
+        if (fullscreen != null) {
+            root.removeView(fullscreen);
+            fullscreen = null;
+            if (fullscreenCallback != null) fullscreenCallback.onCustomViewHidden();
+        }
+        fullscreenCallback = callback;
+        fullscreen = view;
+        setRequestedOrientation(view == null ? ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            : ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+        screen.setVisibility(view == null ? View.VISIBLE : View.INVISIBLE);
+        if (view != null) {
+            view.setBackgroundColor(Color.BLACK);
+            root.addView(view, fill());
+            root.setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+            root.setBackgroundColor(Color.BLACK);
+        } else {
+            paint();
+            refresh();
+        }
+    }
+
+    // --- Petit lecteur : la page de la vidéo rapetisse, une autre s'ouvre derrière ---
+
+    private void buildControls() {
+        controls = new FrameLayout(this);
+        controls.setVisibility(View.GONE);
+        controls.setContentDescription("Agrandir la vidéo");
+        GestureDetector gestures = new GestureDetector(this, new GestureDetector.SimpleOnGestureListener() {
+            @Override
+            public boolean onDown(MotionEvent event) { return true; }
+
+            @Override
+            public boolean onSingleTapUp(MotionEvent event) { return controls.performClick(); }
+
+            @Override
+            public boolean onFling(MotionEvent from, MotionEvent to, float x, float y) {
+                if (y > Math.abs(x)) closeMini(); else if (-y > Math.abs(x)) restore();
+                return true;
+            }
+        });
+        controls.setOnClickListener(view -> restore());
+        controls.setOnTouchListener((view, event) -> gestures.onTouchEvent(event));
+        toggle = Ui.icon(this, R.drawable.ic_pause, "Pause", Color.WHITE, view -> { if (mini != null) mini.run("toggle()"); });
+        ImageButton close = Ui.icon(this, R.drawable.ic_close, "Fermer le petit lecteur", Color.WHITE, view -> closeMini());
+        for (ImageButton button : new ImageButton[] {toggle, close}) {
+            button.setBackground(Ui.ripple(Ui.pill(this, 0x8C000000, 0)));
+            button.setPadding(dp(8), dp(8), dp(8), dp(8));
+            button.setScaleType(ImageButton.ScaleType.FIT_CENTER);
+            FrameLayout.LayoutParams place = at(Gravity.TOP | (button == toggle ? Gravity.START : Gravity.END), dp(36), dp(36));
+            place.setMargins(dp(6), dp(6), dp(6), 0);
+            controls.addView(button, place);
+        }
+        stage.addView(controls, at(Gravity.TOP | Gravity.LEFT, 0, 0));
+    }
+
+    private void minimize() {
+        if (mini != null || main.video.isEmpty() || reel) return;
+        mini = page;
+        small = main;
+        mini.small = true;
+        mini.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS);
+        mini.run("mini(true)");
+        page = new Page(this, script, this);
+        stage.addView(page, 0, fill());
+        forgetPage("/");
+        config = "";
+        refresh();
+        page.open(lastList);
+        slide(0, 1);
+    }
+
+    private void restore() {
+        if (mini == null) return;
+        Page old = page;
+        page = mini;
+        mini = null;
+        failed = signingIn = false;
+        forgetPage("/watch");
+        main = small;
+        small = new Playing();
+        page.small = false;
+        page.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);
+        page.run("mini(false)");
+        progress.setVisibility(View.GONE);
+        refresh();
+        discard(old);
+        place(page, 0);
+    }
+
+    private void closeMini() {
+        if (mini == null) return;
+        Page old = mini;
+        mini = null;
+        small = new Playing();
+        discard(old);
+        refresh();
+    }
+
+    private void discard(Page old) {
+        if (moving != null) moving.cancel();
+        stage.removeView(old);
+        // Pas pendant un de ses propres messages.
+        stage.post(old::destroy);
+    }
+
+    private void slide(float from, float to) {
+        if (moving != null) moving.cancel();
+        moving = ValueAnimator.ofFloat(from, to);
+        moving.setDuration(260);
+        moving.addUpdateListener(animation -> placeMini((float) animation.getAnimatedValue()));
+        moving.start();
+    }
+
+    private void placeMini(float part) {
+        if (mini != null) place(mini, part);
+    }
+
+    /** `part` : 0 en grand, 1 en petit dans le coin. */
+    private void place(Page target, float part) {
+        int width = stage.getWidth(), height = stage.getHeight();
+        if (width == 0) return;
+        // La page garde sa taille : sinon YouTube rétrécit la vidéo. On n'en montre que le haut, réduit.
+        int video = Math.round(width * 9 / 16f);
+        float small = Math.min(width * 0.56f, dp(260)) / width;
+        float scale = 1 + (small - 1) * part;
+        float x = (width - dp(12) - width * small) * part;
+        float y = Math.max(0, height - dp(92) - video * small) * part;
+        target.setPivotX(0);
+        target.setPivotY(0);
+        target.setScaleX(scale);
+        target.setScaleY(scale);
+        target.setTranslationX(x);
+        target.setTranslationY(y);
+        target.cut(part == 0 ? null : new Rect(0, 0, width, Math.round(height + (video - height) * part)));
+        if (part == 0) return;
+        ViewGroup.LayoutParams size = controls.getLayoutParams();
+        int w = Math.round(width * small), h = Math.round(video * small);
+        controls.setTranslationX(x);
+        controls.setTranslationY(y);
+        if (size.width != w || size.height != h) {
+            size.width = w;
+            size.height = h;
+            controls.post(controls::requestLayout);
+        }
+    }
+}

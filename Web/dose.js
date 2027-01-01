@@ -204,7 +204,10 @@
   var lastLeft = null;
 
   function send(message) {
-    try { window.webkit.messageHandlers.dose.postMessage(message); } catch (e) { /* hors de l'appli */ }
+    try {
+      if (window.doseAndroid) window.doseAndroid.postMessage(JSON.stringify(message));
+      else window.webkit.messageHandlers.dose.postMessage(message);
+    } catch (e) { /* hors de l'appli */ }
   }
 
   // --- Pubs dans les vidéos : enlevées des réponses de YouTube ---

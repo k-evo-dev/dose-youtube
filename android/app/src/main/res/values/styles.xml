@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="rouge">#E6002E</color>
+    <color name="noir">#0F0F0F</color>
+    <!-- Le site de YouTube suit le thème : clair ou sombre. -->
+    <style name="Clair" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">@color/rouge</item>
+    </style>
+    <style name="Sombre" parent="android:Theme.Material.NoActionBar">
+        <item name="android:colorAccent">@color/rouge</item>
+    </style>
+</resources>

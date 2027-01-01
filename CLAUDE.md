@@ -18,6 +18,10 @@ Répondre en français, simplement. Version YouTube de Dose Instagram (dossier v
 - `Sources/GlassBar.swift` : barre du bas. Le reste suit Dose Instagram ; `reels` désigne ici les Shorts.
 - « Messages toujours ouverts » n'existe pas ici : YouTube n'a pas de messages.
 
+- `android/` : version Android en Java, sans Kotlin. `Store` (réglages), `Page` (YouTube), `MainActivity`, `SettingsActivity`. Garder les mêmes options que l'iPhone.
+- Clé de signature Android : jamais dans le dépôt. Secrets GitHub `DOSE_CLE` et `DOSE_CLE_MOT`, pas encore ajoutés.
+- `INSTALLATION.md` : manuel, repris comme texte de chaque Release.
+
 ## État
 - Pour tester la lecture sans fenêtre, se présenter en Android : en mode iPhone, Edge se bloque dès qu'on avance, même sans dose.js.
 - Filtres et lecteur essayés sur le vrai site (Edge, **sans compte connecté**) : Shorts, glissement, suggestions, comptage, limite, pubs, sponsors, vitesse, qualité, boucle.
