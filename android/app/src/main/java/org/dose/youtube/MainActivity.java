@@ -106,6 +106,7 @@ public class MainActivity extends Activity implements Page.Listener {
     /** Choisi dans le lecteur : la vidéo continue hors de l'appli. */
     private boolean background;
     private OrientationEventListener tilt;
+    private int orientation;
     private View fullscreen;
     private WebChromeClient.CustomViewCallback fullscreenCallback;
 
@@ -130,6 +131,7 @@ public class MainActivity extends Activity implements Page.Listener {
             throw new IllegalStateException(e);
         }
         build();
+        orientation = getResources().getConfiguration().orientation;
         tilt = new OrientationEventListener(this) {
             @Override
             public void onOrientationChanged(int angle) { tilted(angle); }
@@ -211,7 +213,11 @@ public class MainActivity extends Activity implements Page.Listener {
     @Override
     public void onConfigurationChanged(Configuration next) {
         super.onConfigurationChanged(next);
-        if (next.orientation == Configuration.ORIENTATION_LANDSCAPE && !main.video.isEmpty() && !reel && !full) page.run("full(true)");
+        // Seulement quand le téléphone vient de se coucher : en sortant du plein écran, Android annonce
+        // d'abord d'autres changements, écran encore couché, et le plein écran revenait aussitôt.
+        boolean turned = next.orientation != orientation;
+        orientation = next.orientation;
+        if (turned && orientation == Configuration.ORIENTATION_LANDSCAPE && !main.video.isEmpty() && !reel && !full) page.run("full(true)");
         refresh();
     }
 
@@ -714,6 +720,7 @@ public class MainActivity extends Activity implements Page.Listener {
         if (on == full) return;
         full = on;
         wide = isWide;
+        log("plein écran " + on);
         laid = false;
         top.setVisibility(on ? View.GONE : View.VISIBLE);
         // En sortant, l'écran reste droit jusqu'à ce que le téléphone le soit aussi.

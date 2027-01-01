@@ -4,7 +4,7 @@ set -eE
 trap 'echo "::error::essai Android, ligne $LINENO : $BASH_COMMAND"' ERR
 APP=org.dose.youtube
 mkdir -p captures
-rate() { trap - ERR; echo "::error::essai Android : $1"; adb logcat -d -b crash; adb logcat -d -s Dose; exit 1; }
+rate() { trap - ERR; echo "::error::essai Android : $1%0A$(adb logcat -d -s Dose | tail -12 | cut -c1-300 | sed "s/$/%0A/" | tr -d "\r\n")"; adb logcat -d -b crash; adb logcat -d -s Dose; exit 1; }
 photo() { sleep "$2"; adb exec-out screencap -p > "captures/$1.png"; adb shell pidof $APP > /dev/null || rate "l'appli s'est fermée"; }
 etat() {
   adb forward tcp:9222 "localabstract:webview_devtools_remote_$(adb shell pidof $APP | tr -d '\r')" > /dev/null
@@ -75,6 +75,7 @@ adb shell dumpsys window displays | grep -oE "cur=[0-9]+x[0-9]+" | head -1 | tee
 node -e 'const [l, h] = require("fs").readFileSync("captures/sens.txt", "utf8").match(/\d+/g).map(Number); process.exit(l > h ? 0 : 1)' || rate "l'écran ne se couche pas"
 adb shell input keyevent BACK
 photo 7-sortie 6
+etat "après la sortie"
 voit "À regarder plus tard" "sortie du plein écran"
 # La pastille glisse de la maison jusqu'à l'horloge.
 milieu() {
