@@ -21,6 +21,7 @@ import android.view.Gravity;
 import android.view.GestureDetector;
 import android.view.Menu;
 import android.view.MotionEvent;
+import android.view.OrientationEventListener;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.ViewGroup.LayoutParams;
@@ -52,7 +53,7 @@ public class MainActivity extends Activity implements Page.Listener {
     /** Ce que la page dit de la vidéo. */
     private static final class Playing {
         String video = "";
-        boolean ended;
+        boolean ended, stopped;
         int left;
     }
 
@@ -73,14 +74,13 @@ public class MainActivity extends Activity implements Page.Listener {
     private ImageButton avatar;
     private ProgressBar progress;
     private Bar bar;
-    private LinearLayout shortBar;
-    private TextView shortCount;
     private TextView banner;
     private View gateView;
     private View failure;
     private View welcome;
     private String gate = "";
     private String barKey = "";
+    private String lastTab = "home";
 
     private Page page;
     private Page mini;
@@ -101,6 +101,11 @@ public class MainActivity extends Activity implements Page.Listener {
     private String config = "";
     private String avatarUrl = "";
 
+    /** La vidéo prend tout l'écran, faite par la page elle-même. */
+    private boolean full, wide, laid;
+    /** Choisi dans le lecteur : la vidéo continue hors de l'appli. */
+    private boolean background;
+    private OrientationEventListener tilt;
     private View fullscreen;
     private WebChromeClient.CustomViewCallback fullscreenCallback;
 
@@ -125,6 +130,10 @@ public class MainActivity extends Activity implements Page.Listener {
             throw new IllegalStateException(e);
         }
         build();
+        tilt = new OrientationEventListener(this) {
+            @Override
+            public void onOrientationChanged(int angle) { tilted(angle); }
+        };
         page = new Page(this, script, this);
         stage.addView(page, 0, fill());
         String link = linkIn(getIntent());
@@ -141,6 +150,8 @@ public class MainActivity extends Activity implements Page.Listener {
             return;
         }
         shown = true;
+        stopService(new Intent(this, PlayService.class));
+        tilt.enable();
         page.onResume();
         if (mini != null) mini.onResume();
         paint();
@@ -163,17 +174,24 @@ public class MainActivity extends Activity implements Page.Listener {
     protected void onPause() {
         super.onPause();
         shown = false;
+        tilt.disable();
+        CookieManager.getInstance().flush();
+        if (listening()) { // la vidéo et le décompte du temps continuent
+            startForegroundService(new Intent(this, PlayService.class));
+            return;
+        }
         clock.removeCallbacks(tick);
         // Hors de l'appli, le temps ne serait plus compté : la vidéo s'arrête.
         refresh();
         page.onPause();
         if (mini != null) mini.onPause();
-        CookieManager.getInstance().flush();
     }
 
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        clock.removeCallbacks(tick);
+        stopService(new Intent(this, PlayService.class));
         page.destroy();
         if (mini != null) mini.destroy();
     }
@@ -193,12 +211,14 @@ public class MainActivity extends Activity implements Page.Listener {
     @Override
     public void onConfigurationChanged(Configuration next) {
         super.onConfigurationChanged(next);
+        if (next.orientation == Configuration.ORIENTATION_LANDSCAPE && !main.video.isEmpty() && !reel && !full) page.run("full(true)");
         refresh();
     }
 
     @Override
     public void onBackPressed() {
         if (fullscreen != null) onFullscreen(null, null);
+        else if (full) page.run("full(false)");
         else if (page.canGoBack()) goBack();
         else super.onBackPressed();
     }
@@ -242,11 +262,11 @@ public class MainActivity extends Activity implements Page.Listener {
         top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
         top.setPadding(dp(16), 0, dp(6), 0);
-        back = Ui.icon(this, R.drawable.ic_back, "Retour", 0, view -> goBack());
+        back = Ui.round(this, R.drawable.ic_back, "Retour", view -> goBack());
         back.setTag("encre");
-        back.setPadding(dp(6), dp(10), dp(10), dp(10));
-        back.setScaleType(ImageButton.ScaleType.FIT_CENTER);
-        top.addView(back, new LinearLayout.LayoutParams(dp(34), dp(38)));
+        LinearLayout.LayoutParams first = new LinearLayout.LayoutParams(dp(42), dp(42));
+        first.setMargins(dp(-8), 0, dp(4), 0);
+        top.addView(back, first);
         level = new Ui.Level(this, 1);
         top.addView(level, new LinearLayout.LayoutParams(dp(18), dp(20)));
         minutes = Ui.text(this, "", 15, 0, true);
@@ -258,15 +278,13 @@ public class MainActivity extends Activity implements Page.Listener {
         hourglass.setScaleType(ImageButton.ScaleType.FIT_CENTER);
         top.addView(hourglass, new LinearLayout.LayoutParams(dp(36), dp(38)));
         top.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
-        ImageButton settings = Ui.icon(this, R.drawable.ic_settings, "Réglages", 0,
+        ImageButton settings = Ui.round(this, R.drawable.ic_settings, "Réglages",
             view -> startActivity(new Intent(this, SettingsActivity.class)));
         settings.setTag("encre");
-        avatar = Ui.icon(this, R.drawable.ic_person, "Mon profil YouTube", 0, view -> open("/feed/library"));
+        avatar = Ui.round(this, R.drawable.ic_person, "Mon profil YouTube", view -> open("/feed/library"));
         avatar.setTag("encre");
         for (ImageButton button : new ImageButton[] {settings, avatar}) {
-            button.setPadding(dp(11), dp(9), dp(11), dp(9));
-            button.setScaleType(ImageButton.ScaleType.FIT_CENTER);
-            top.addView(button, new LinearLayout.LayoutParams(dp(42), dp(38)));
+            top.addView(button, new LinearLayout.LayoutParams(dp(42), dp(42)));
         }
         screen.addView(top);
 
@@ -302,15 +320,6 @@ public class MainActivity extends Activity implements Page.Listener {
         FrameLayout.LayoutParams under = at(Gravity.TOP | Gravity.CENTER_HORIZONTAL, LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
         under.setMargins(dp(12), dp(12), dp(12), 0);
         stage.addView(banner, under);
-
-        shortBar = new LinearLayout(this);
-        shortBar.setGravity(Gravity.CENTER_VERTICAL);
-        shortBar.setPadding(dp(16), dp(10), dp(16), dp(10));
-        shortBar.setBackgroundColor(Ui.COAL);
-        shortCount = Ui.text(this, "", 15, Color.WHITE, true);
-        shortBar.addView(shortCount, new LinearLayout.LayoutParams(0, LayoutParams.WRAP_CONTENT, 1));
-        shortBar.addView(Ui.button(this, "Retour", true, view -> goBack()));
-        screen.addView(shortBar);
 
         setContentView(root);
         root.setOnApplyWindowInsetsListener((view, insets) -> {
@@ -349,9 +358,12 @@ public class MainActivity extends Activity implements Page.Listener {
     private void drawBar() {
         String current = later ? "later" : reel ? "shorts" : path.equals("/") ? "home"
             : path.equals("/feed/subscriptions") ? store.on("hideSuggestions") ? "home" : "menu"
-            : path.matches("/feed/(history|playlists|library)") ? "menu" : "";
+            // Les vidéos J'aime et les autres playlists viennent du menu.
+            : path.matches("/feed/(history|playlists|library)|/playlist") ? "menu" : "";
+        // Pendant une vidéo ou une recherche, la pastille garde sa place.
+        if (!current.isEmpty()) lastTab = current;
         boolean shorts = store.text("reels").equals("all");
-        String key = current + shorts;
+        String key = current + lastTab + shorts;
         if (key.equals(barKey)) return;
         barKey = key;
         bar.removeAllViews();
@@ -372,8 +384,8 @@ public class MainActivity extends Activity implements Page.Listener {
             menu.show();
         });
         addTab("later", R.drawable.ic_later, "À regarder plus tard", current, view -> open("/playlist?list=WL"));
-        bar.choose(ink(), current.isEmpty() ? -1 : current.equals("home") ? 0 : current.equals("shorts") ? 1
-            : bar.getChildCount() - (current.equals("menu") ? 2 : 1));
+        bar.choose(ink(), lastTab.equals("shorts") && shorts ? 1 : lastTab.equals("menu") ? bar.getChildCount() - 2
+            : lastTab.equals("later") ? bar.getChildCount() - 1 : 0);
     }
 
     private void addTab(String name, int image, String label, String current, View.OnClickListener action) {
@@ -446,11 +458,18 @@ public class MainActivity extends Activity implements Page.Listener {
 
     private void second() {
         int before = store.remaining();
-        if (shown && welcome == null && !failed && !signingIn && gateNow().isEmpty()) store.addSecond();
+        if ((shown || listening()) && welcome == null && !failed && !signingIn && gateNow().isEmpty()) store.addSecond();
         if (!store.isNight() && store.remaining() != 0) allowed = store.on("finishVideo") ? playing().video : "";
         else if (!finishing()) allowed = "";
         // La dernière vidéo se finit en grand : on ne navigue plus derrière.
         if (finishing() && mini != null) restore();
+        // La limite est atteinte hors de l'appli : plus rien à garder éveillé.
+        if (!shown && !gateNow().isEmpty()) {
+            refresh();
+            stopService(new Intent(this, PlayService.class));
+            clock.post(() -> clock.removeCallbacks(tick));
+            return;
+        }
         if (before == 301 && store.remaining() == 300 && store.number("minutes") > 5 && !store.extraTaken()) {
             say("Plus que 5 minutes aujourd’hui");
         }
@@ -461,7 +480,7 @@ public class MainActivity extends Activity implements Page.Listener {
     private void refresh() {
         if (page == null) return;
         String now = gateNow();
-        boolean stopped = now.equals("night") || now.equals("time") || !shown || welcome != null;
+        boolean stopped = now.equals("night") || now.equals("time") || !shown && !listening() || welcome != null;
         String next = store.config(finishing(), stopped);
         if (!next.equals(config)) {
             config = next;
@@ -483,14 +502,8 @@ public class MainActivity extends Activity implements Page.Listener {
         }
         hourglass.setVisibility(store.on("warnLong") && now.isEmpty() && rest >= 0 && playing().left > rest ? View.VISIBLE : View.GONE);
         boolean single = reel && store.text("reels").equals("single") && now.isEmpty();
-        shortBar.setVisibility(single ? View.VISIBLE : View.GONE);
-        if (single) {
-            shortCount.setText(store.number("videos") > 0
-                ? "Un seul Short\n" + store.videos(0) + " sur " + store.number("videos") + " vidéos aujourd’hui" : "Un seul Short");
-        }
         failure.setVisibility(failed && now.isEmpty() ? View.VISIBLE : View.GONE);
-        boolean flat = getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
-        boolean showsBar = now.isEmpty() && !single && !failed && !signingIn && !covered && !flat;
+        boolean showsBar = now.isEmpty() && !single && !failed && !signingIn && !covered && !full;
         bar.setVisibility(showsBar ? View.VISIBLE : View.GONE);
         drawBar();
         int over = now.isEmpty() && !failed ? View.VISIBLE : View.INVISIBLE;
@@ -503,6 +516,7 @@ public class MainActivity extends Activity implements Page.Listener {
         gateView = null;
         if (next.isEmpty()) return;
         if (fullscreen != null) onFullscreen(null, null);
+        if (full) page.run("full(false)");
         if (next.equals("night")) {
             String end = Store.hour(store.number("nightEnd"));
             gateView = Ui.ink(this, 0.3f, "YouTube dort jusqu’à " + end,
@@ -529,8 +543,9 @@ public class MainActivity extends Activity implements Page.Listener {
     // --- Navigation ---
 
     private void open(String address) {
+        boolean whole = failed || signingIn;
         failed = false;
-        page.open(address);
+        if (whole) page.open(address); else page.go(address);
         refresh();
     }
 
@@ -543,6 +558,7 @@ public class MainActivity extends Activity implements Page.Listener {
         path = next;
         reel = noVideo = later = covered = false;
         main = new Playing();
+        setFull(false, true);
     }
 
     private void forgetEverything() {
@@ -579,6 +595,9 @@ public class MainActivity extends Activity implements Page.Listener {
             case "mini":
                 if (!isMini) minimize();
                 break;
+            case "full":
+                if (!isMini) setFull(message.optBoolean("on"), message.optBoolean("wide", true));
+                break;
             case "page":
                 String video = message.optString("video");
                 if (isMini && (video.isEmpty() || message.optBoolean("noVideo"))) {
@@ -587,6 +606,8 @@ public class MainActivity extends Activity implements Page.Listener {
                 }
                 state.video = video;
                 state.ended = message.optBoolean("ended");
+                state.stopped = message.optBoolean("stopped");
+                background = message.optBoolean("background");
                 if (isMini) {
                     boolean stopped = message.optBoolean("stopped");
                     toggle.setImageResource(stopped ? R.drawable.ic_play : R.drawable.ic_pause);
@@ -682,7 +703,43 @@ public class MainActivity extends Activity implements Page.Listener {
         return new android.graphics.drawable.BitmapDrawable(getResources(), circle);
     }
 
+    /** Une vidéo continue hors de l'appli. */
+    private boolean listening() {
+        return background && !shown && !playing().video.isEmpty() && !playing().stopped;
+    }
+
     // --- Plein écran ---
+
+    private void setFull(boolean on, boolean isWide) {
+        if (on == full) return;
+        full = on;
+        wide = isWide;
+        laid = false;
+        top.setVisibility(on ? View.GONE : View.VISIBLE);
+        // En sortant, l'écran reste droit jusqu'à ce que le téléphone le soit aussi.
+        setRequestedOrientation(!on ? ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            : wide ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE : ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+        if (on) {
+            root.setSystemUiVisibility(View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN
+                | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE);
+            root.setBackgroundColor(Color.BLACK);
+        } else {
+            paint();
+        }
+    }
+
+    /** Le téléphone tourne. `angle` : 0 droit, 90 et 270 couché. */
+    private void tilted(int angle) {
+        if (angle == OrientationEventListener.ORIENTATION_UNKNOWN) return;
+        boolean upright = angle < 25 || angle > 335;
+        if (Math.abs(angle - 90) < 25 || Math.abs(angle - 270) < 25) laid = true;
+        if (!upright) return;
+        if (full) {
+            if (laid && wide) page.run("full(false)");
+        } else if (getRequestedOrientation() == ActivityInfo.SCREEN_ORIENTATION_PORTRAIT) {
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+        }
+    }
 
     @Override
     public void onFullscreen(View view, WebChromeClient.CustomViewCallback callback) {

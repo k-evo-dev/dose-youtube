@@ -19,6 +19,11 @@
     "reel-action-bar-view-model button-view-model:has([aria-label*='comment' i])";
   var ITEMS = "ytm-rich-item-renderer,ytm-video-with-context-renderer,ytm-compact-video-renderer," +
     "yt-lockup-view-model,ytm-shorts-lockup-view-model";
+  // Thèmes en haut des listes, bandeaux d'information et offres Premium.
+  var EXTRAS = "ytm-feed-filter-chip-bar-renderer,ytm-related-chip-cloud-renderer,ytm-info-panel-container-renderer," +
+    "ytm-mealbar-promo-renderer,ytm-statement-banner-renderer,ytm-rich-section-renderer:has(ytm-statement-banner-renderer)," +
+    "ytm-compact-link-renderer:has(a[href*='/premium']),ytm-button-renderer:has(a[href*='/premium'])";
+  var OFFERS = "ytm-compact-link-renderer,ytm-menu-item,yt-list-item-view-model,ytm-menu-navigation-item-renderer";
   var SPEEDS = [1, 1.2, 1.25, 1.5, 1.6, 1.75, 1.8, 2, 2.2, 2.25, 2.5, 3];
   // Une seule ligne de choix. MAX s'arrête à 1440p : aucun iPhone n'affiche la 4K.
   var QUALITIES = [["480p", "large"], ["720p", "hd720"], ["1080p", "hd1080"], ["MAX", "hd1440"]];
@@ -97,6 +102,24 @@
     return "auto";
   }
 
+  // Une offre payante de YouTube : Premium, ou son téléchargement réservé aux abonnés.
+  function isOffer(text) {
+    text = clean(text);
+    return text.length < 60 && (/\bpremium\b/.test(text) || /^(télécharger|download)$/.test(text));
+  }
+
+  // Le bleu de YouTube, remplacé par nos couleurs. Null si ce n'est pas du bleu.
+  function withoutBlue(value, dark) {
+    var hex = /^\s*#([0-9a-f]{6})\s*$/i.exec(value || "");
+    var rgb = /^\s*rgba?\((\d+),\s*(\d+),\s*(\d+)\s*(?:,\s*1\s*)?\)\s*$/.exec(value || "");
+    var c = hex ? [0, 2, 4].map(function (i) { return parseInt(hex[1].substr(i, 2), 16); }) : rgb ? rgb.slice(1, 4).map(Number) : null;
+    if (!c || c[2] !== Math.max.apply(null, c) || c[2] - Math.min.apply(null, c) < 30 || c[2] - c[1] < 12) return null;
+    var light = (0.299 * c[0] + 0.587 * c[1] + 0.114 * c[2]) / 255;
+    if (light > 0.85) return "#fde4e8";
+    if (light < 0.3 && c[2] < 100) return "#3a1a20";
+    return dark ? "#ff7a8a" : "#c4001f";
+  }
+
   function clock(seconds) {
     seconds = Math.max(0, Math.floor(seconds));
     var two = function (n) { return (n < 10 ? "0" : "") + n; };
@@ -131,8 +154,9 @@
   // Boutons et barre du lecteur. Vu : rouge foncé. Pas encore vu : gris. Sponsor : rouge vif.
   var PLAYER = "player-autonav-toggle{display:none!important}" +
     ".ytProgressBarLineProgressBarPlayed,.ytChapteredProgressBarChapteredPlayerBarFill{background:#8c1a2b!important}" +
-    ".ytProgressBarLineProgressBarBackground,.ytChapteredProgressBarChapteredPlayerBarChapter{background:#8d8d8d!important}" +
-    ".ytProgressBarLineProgressBarLoaded,.ytChapteredProgressBarChapteredPlayerBarLoaded{background:#a6a6a6!important}" +
+    ".ytProgressBarLineProgressBarBackground,.ytChapteredProgressBarChapteredPlayerBarChapter{background:#8d8d8d!important;opacity:1!important}" +
+    ".ytProgressBarLineProgressBarLoaded,.ytChapteredProgressBarChapteredPlayerBarLoaded{background:#b4b4b4!important;opacity:1!important}" +
+    ".ytProgressBarLineHost,.ytProgressBarLineProgressBarLine{height:5px!important}" +
     ".ytProgressBarPlayheadProgressBarPlayheadDot{background:#fff!important}" +
     "yt-chaptered-progress-bar-line{position:relative}" +
     ".dose-sponsor{position:absolute;top:0;bottom:0;min-width:3px;background:#ff0033;z-index:1;pointer-events:none}" +
@@ -155,20 +179,62 @@
     "html[data-dose-mini],html[data-dose-mini] body{overflow:hidden!important;background:#000!important}" +
     "html[data-dose-mini] body>:not(#player-container-id){visibility:hidden!important}" +
     "html[data-dose-mini] #player-container-id{top:0!important;transform:none!important}" +
-    "html[data-dose-mini] ytm-custom-control,html[data-dose-mini] #player-control-overlay{display:none!important}";
+    "html[data-dose-mini] ytm-custom-control,html[data-dose-mini] #player-control-overlay{display:none!important}" +
+    // Plein écran fait par nous : celui d'iOS met en pause en sortant et cache nos couleurs.
+    "html[data-dose-full],html[data-dose-full] body{overflow:hidden!important;background:#000!important}" +
+    "html[data-dose-full] body>:not(#player-container-id){visibility:hidden!important}" +
+    "html[data-dose-full] #player-container-id{position:fixed!important;inset:0!important;z-index:9999!important;overflow:visible!important}" +
+    "html[data-dose-full] #dose-tools{left:20px;top:14px}html[data-dose-full] .player-controls-top{top:8px!important;right:12px!important}" +
+    // Le bandeau « À suivre » passe au-dessus de notre barre, et disparaît pour les mix que YouTube invente.
+    ".playlist-entrypoint-background-protection{display:none!important}ytm-playlist-panel-entry-point{bottom:96px!important}" +
+    "html[data-dose-mix] ytm-playlist-engagement-panel{display:none!important}" +
+    // La miniature, en attendant que la vidéo commence.
+    "#dose-cover{position:absolute;inset:0;z-index:2;background:#000 center/cover no-repeat;pointer-events:none;transition:opacity .2s}";
+
+  // Lecture, recherche et listes : texte net, sans bleu, police ronde.
+  var LOOK = ":root{--dose-ink:#111;--dose-link:#c4001f}@media (prefers-color-scheme:dark){:root{--dose-ink:#fff;--dose-link:#ff7a8a}}" +
+    (typeof window !== "undefined" && window.doseAndroid ?
+      "@font-face{font-family:'Dose Nunito';font-weight:200 1000;src:url(https://m.youtube.com/dose-police.ttf)}" : "") +
+    "html{-webkit-tap-highlight-color:transparent;accent-color:#e6002e}input,textarea{caret-color:#e6002e!important}" +
+    "::selection{background:#e6002e66}" +
+    "html :not(.ytp-caption-segment):not(.captions-text){font-family:ui-rounded,'SF Pro Rounded','Dose Nunito',system-ui,sans-serif!important}" +
+    ".ytSuggestionComponentSuggestion{color:var(--dose-ink)!important;min-height:48px!important}" +
+    ".ytSuggestionComponentText,.ytSuggestionComponentText *{color:var(--dose-ink)!important;font-size:16px!important;font-weight:600!important}" +
+    ".ytSuggestionComponentText{padding-left:16px!important}" +
+    ".ytSuggestionComponentQueryBuilderButton{background:transparent!important;color:var(--dose-ink)!important;width:44px!important;" +
+      "align-items:center!important;justify-content:center!important;opacity:.7}" +
+    // « Supprimer » devient une croix. Le mot reste lu par VoiceOver.
+    ".ytSuggestionComponentRemoveLink{all:unset;box-sizing:border-box;width:44px;height:48px;flex:none;display:flex!important;align-items:center;" +
+      "justify-content:center;font-size:0!important;text-decoration:none!important;color:var(--dose-ink)!important;cursor:pointer}" +
+    ".ytSuggestionComponentRemoveLink::before{content:'\\2715';font-size:17px;font-weight:600;opacity:.75}" +
+    ".ytSearchboxComponentInput{font-weight:600!important}" +
+    ".ytSearchboxComponentInputBoxDark.ytSearchboxComponentInputBoxHasFocus{border-color:#e6002e!important}" +
+    "[class*='LinkCallToActionColor'],a [style*='rgb(62, 166, 255)'],a[style*='rgb(62, 166, 255)']," +
+      "a [style*='rgb(6, 95, 212)'],a[style*='rgb(6, 95, 212)']{color:var(--dose-link)!important}" +
+    ".ytSpecButtonShapeNextCallToAction.ytSpecButtonShapeNextFilled{background:#e6002e!important;color:#fff!important}" +
+    ".ytp-paid-content-overlay-indicator{background:#e6002e!important}" +
+    // Enregistrer, à côté des trois points.
+    ".dose-save{all:unset;box-sizing:border-box;flex:none;width:40px;height:48px;display:flex;align-items:center;justify-content:center;" +
+      "color:var(--dose-ink);cursor:pointer;-webkit-tap-highlight-color:transparent}" +
+    ".dose-save svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}" +
+    ".dose-save[data-on]{color:#e6002e}.dose-save[data-on] svg{fill:currentColor}" +
+    "html[data-dose-quiet] bottom-sheet-container{opacity:0!important;pointer-events:none!important}" +
+    // Un fondu entre les pages.
+    "@keyframes dose-in{from{opacity:0}to{opacity:1}}html[data-dose-turn] #app{animation:dose-in .24s ease-out}" +
+    "@media (prefers-reduced-motion:reduce){html[data-dose-turn] #app{animation:none}}";
 
   // Toutes les règles de style, selon les réglages.
   function css(config) {
     var hide = "{display:none!important}";
     // La barre du bas est celle de l'appli. Celle du site reste en place, invisible, pour y lire la photo de profil.
     var out = "ytm-pivot-bar-renderer{visibility:hidden!important;pointer-events:none!important}" +
-      "ytm-app{padding-bottom:120px!important}" +
+      "ytm-app{padding-bottom:96px!important}" + EXTRAS + hide +
       "ytm-button-renderer:has(a[href^='vnd.youtube']),ytm-button-renderer:has(a[href^='intent:'])" + hide + "[data-dose-hide]" + hide;
     if (config.ads) out += ADS + hide;
     if (config.reels === "block") out += SHORTS + hide;
     if (config.suggestions) out += SUGGESTIONS + hide;
     if (config.comments) out += COMMENTS + hide;
-    out += PLAYER;
+    out += PLAYER + LOOK;
     if (config.grey) out += "img,video{filter:grayscale(1)!important}";
     if (config.color) {
       var colors = palette(config.color);
@@ -187,7 +253,7 @@
   if (typeof module !== "undefined") {
     module.exports = { redirect: redirect, palette: palette, shortId: shortId, videoId: videoId,
       isLater: isLater, css: css, isAvatar: isAvatar, clean: clean,
-      unwanted: unwanted, withoutAds: withoutAds, joined: joined, sponsorEnd: sponsorEnd, qualityFor: qualityFor, clock: clock };
+      unwanted: unwanted, withoutAds: withoutAds, joined: joined, sponsorEnd: sponsorEnd, isOffer: isOffer, withoutBlue: withoutBlue, qualityFor: qualityFor, clock: clock };
     return;
   }
   if (!/^(www\.|m\.)?youtube\.com$/.test(location.hostname)) return;
@@ -242,6 +308,31 @@
   var style = document.createElement("style");
   function paint() { style.textContent = css(config); }
 
+  // YouTube change le nom de ses couleurs : on les reconnaît à leur teinte.
+  var blues = document.createElement("style"), bluesKey = "";
+  function paintBlues() {
+    if (!document.body) return;
+    var dark = matchMedia("(prefers-color-scheme:dark)").matches;
+    var key = dark + " " + document.styleSheets.length;
+    if (key === bluesKey) return;
+    bluesKey = key;
+    blues.textContent = "";
+    var names = {}, now = getComputedStyle(document.documentElement), out = "";
+    Array.from(document.styleSheets).forEach(function (sheet) {
+      var rules;
+      try { rules = sheet.cssRules; } catch (e) { return; } // feuille d'un autre site
+      Array.from(rules).forEach(function (rule) {
+        if (!rule.style || !/(^|,)\s*(:root|html|\[)/.test(rule.selectorText || "")) return;
+        for (var i = 0; i < rule.style.length; i++) if (rule.style[i].slice(0, 2) === "--") names[rule.style[i]] = true;
+      });
+    });
+    Object.keys(names).forEach(function (name) {
+      var other = withoutBlue(now.getPropertyValue(name), dark);
+      if (other) out += name + ":" + other + "!important;";
+    });
+    blues.textContent = "html{" + out + "}";
+  }
+
   function titleOf(item) {
     var node = item.querySelector("h3,.media-item-headline");
     return node ? node.textContent : "";
@@ -269,7 +360,59 @@
       }
       if (ad) item.setAttribute("data-dose-hide", "");
       else if (item.hasAttribute("data-dose-hide")) item.removeAttribute("data-dose-hide");
+      addSave(item);
     });
+    document.querySelectorAll("yt-video-metadata-carousel-view-model").forEach(function (box) {
+      var title = box.querySelector("h2");
+      var hide = config.comments && !!title && /^(commentaires|comments)/.test(clean(title.textContent));
+      box.toggleAttribute("data-dose-hide", hide);
+    });
+    document.querySelectorAll(OFFERS).forEach(function (row) {
+      if (isOffer(row.textContent)) row.setAttribute("data-dose-hide", "");
+    });
+  }
+
+  // --- Enregistrer dans « À regarder plus tard », sans ouvrir le menu ---
+
+  var SAVE = ["M6 4h12v16l-6-4.500L6 20z"];
+  function addSave(item) {
+    if (isLater(location.pathname, location.search) || item.querySelector(".dose-save")) return;
+    var menu = item.querySelector(".media-item-menu,ytm-menu-renderer,.ytLockupMetadataViewModelMenuButton");
+    var open = menu && menu.querySelector("button");
+    if (!open || !item.querySelector("a[href*='/watch?']")) return;
+    var node = button("Enregistrer dans À regarder plus tard", [icon(SAVE)], false, function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      save(open, node);
+    });
+    node.className = "dose-save";
+    menu.parentElement.insertBefore(node, menu);
+  }
+
+  // On passe par le menu de YouTube, caché le temps du geste : c'est lui qui enregistre.
+  var saving = false;
+  function save(open, node) {
+    if (saving || node.hasAttribute("data-on")) return;
+    saving = true;
+    var root = document.documentElement, tries = 0;
+    var done = function () { saving = false; root.removeAttribute("data-dose-quiet"); };
+    root.setAttribute("data-dose-quiet", "");
+    open.click();
+    var wait = setInterval(function () {
+      var row = Array.from(document.querySelectorAll("bottom-sheet-container button,bottom-sheet-container yt-list-item-view-model"))
+        .filter(function (n) { return /regarder plus tard|watch later/.test(clean(n.textContent)); }).pop();
+      if (!row && ++tries < 25) return;
+      clearInterval(wait);
+      // Introuvable : le menu de YouTube s'affiche, et on choisit soi-même.
+      if (!row) return done();
+      row.click();
+      // Sans compte, YouTube propose de se connecter : rien n'est enregistré.
+      if (!(window.ytcfg && window.ytcfg.get && window.ytcfg.get("LOGGED_IN") === false)) {
+        node.setAttribute("data-on", "");
+        node.setAttribute("aria-label", "Enregistré dans À regarder plus tard");
+      }
+      setTimeout(done, 400);
+    }, 100);
   }
 
   // --- Vidéos : comptées une fois par jour, après 3 secondes de lecture ---
@@ -287,12 +430,12 @@
     var video = e.target;
     if (!video || video.tagName !== "VIDEO") return;
     var id = videoId(location.pathname, location.search);
-    // Sans vidéo ouverte, c'est un aperçu muet dans une liste : il n'est pas compté.
-    if (config.paused || (!config.videosLeft && !(id && isCounted(id)))) {
+    var preview = id ? null : previewOf(video);
+    if (config.paused || (!config.videosLeft && !((id || preview) && isCounted(id || preview)))) {
       video.pause();
       return;
     }
-    if (!id) return;
+    if (!id) return countPreview(preview, video);
     if (video.closest(".ad-showing")) { // le temps d'une pub ne compte pas comme une vidéo vue
       if (config.ads) skipAd(video);
       return;
@@ -315,12 +458,36 @@
     }
     var step = video.currentTime - watching.at;
     watching.at = video.currentTime;
+    if (video.muted) tunePlayer(video);
     showTime(video);
     if (step > 0 && step < 3) watching.seconds += step;
-    if (watching.seconds >= 3 && !isCounted(id)) {
-      keep("counted", JSON.stringify({ day: new Date().toDateString(), ids: counted().concat(id) }));
-      send({ type: "video" });
-    }
+    if (watching.seconds >= 3) count(id);
+  }
+
+  function count(id) {
+    if (isCounted(id)) return;
+    keep("counted", JSON.stringify({ day: new Date().toDateString(), ids: counted().concat(id) }));
+    send({ type: "video" });
+  }
+
+  // Une vidéo regardée dans une liste, sans la toucher. Elle ne compte qu'après un moment :
+  // YouTube lance ces aperçus tout seul en faisant défiler.
+  var PREVIEW_SECONDS = 15;
+  var seen = { id: null, seconds: 0, at: 0 };
+  function previewOf(video) {
+    var box = video.closest("ytm-video-preview,#video-preview-portal") || video.closest(ITEMS);
+    var link = box && box.querySelector("a[href*='/watch?'],a[href^='/shorts/']");
+    if (!link) return null;
+    var url = new URL(link.getAttribute("href"), location.href);
+    return videoId(url.pathname, url.search);
+  }
+  function countPreview(id, video) {
+    if (!id) return;
+    if (seen.id !== id) seen = { id: id, seconds: 0, at: video.currentTime };
+    var step = video.currentTime - seen.at;
+    seen.at = video.currentTime;
+    if (step > 0 && step < 3) seen.seconds += step;
+    if (seen.seconds >= PREVIEW_SECONDS) count(id);
   }
   ["play", "playing", "timeupdate"].forEach(function (name) {
     document.addEventListener(name, playing, true); // ces évènements ne remontent pas : capture
@@ -422,7 +589,103 @@
   function tunePlayer(video) {
     if (video.playbackRate !== speed) video.playbackRate = speed;
     if (tuned !== watching.id && setQuality()) tuned = watching.id;
+    // YouTube démarre parfois sans le son, avec un gros bouton blanc.
+    var p = player();
+    if (watching.seconds < 4 && p && p.unMute && (p.isMuted() || video.muted)) {
+      p.unMute();
+      video.muted = false;
+    }
   }
+
+  // L'appui long de YouTube (x2) ne doit jamais rester bloqué dans le petit lecteur.
+  document.addEventListener("ratechange", function (e) {
+    if (document.documentElement.hasAttribute("data-dose-mini") && e.target.playbackRate !== speed &&
+      e.target.closest("#movie_player")) e.target.playbackRate = speed;
+  }, true);
+
+  // --- Miniature affichée pendant que la vidéo charge ---
+
+  var shownCover = "";
+  function drawCover() {
+    var id = /^\/watch\/?$/.test(location.pathname) ? videoId(location.pathname, location.search) : "";
+    if (id === shownCover) return;
+    var place = id && document.querySelector("#player-container-id .player-size");
+    if (id && !place) return;
+    hideCover();
+    shownCover = id;
+    if (!id || !/^[\w-]{6,20}$/.test(id) || document.documentElement.hasAttribute("data-dose-mini")) return;
+    var cover = document.createElement("div");
+    cover.id = "dose-cover";
+    cover.style.backgroundImage = "url(https://i.ytimg.com/vi/" + id + "/hq720.jpg),url(https://i.ytimg.com/vi/" + id + "/hqdefault.jpg)";
+    place.appendChild(cover);
+    // Une erreur de YouTube (vidéo indisponible…) doit rester visible.
+    var tries = 0, wait = setInterval(function () {
+      if (++tries < 30 && cover.isConnected && !document.querySelector("#movie_player.ytp-error,#movie_player .ytp-error,ytm-player-error-message-renderer")) return;
+      clearInterval(wait);
+      cover.remove();
+    }, 500);
+  }
+  function hideCover() {
+    var cover = document.getElementById("dose-cover");
+    if (cover) cover.remove();
+  }
+  document.addEventListener("playing", function (e) {
+    if (e.target.closest("#movie_player")) hideCover();
+  }, true);
+
+  // --- Plein écran : la page prend tout l'écran, l'appli tourne le téléphone ---
+
+  var full = false;
+  function setFull(on) {
+    on = !!on && /^\/watch\/?$/.test(location.pathname);
+    if (on === full) return;
+    full = on;
+    var video = document.querySelector("#movie_player video");
+    [document.documentElement, document.body].forEach(function (node) {
+      if (on) node.setAttribute("faux-fullscreen", "true"); else node.removeAttribute("faux-fullscreen");
+    });
+    document.documentElement.toggleAttribute("data-dose-full", on);
+    send({ type: "full", on: on, wide: !video || !video.videoHeight || video.videoWidth >= video.videoHeight });
+    [50, 400, 900].forEach(function (time) { setTimeout(function () { window.dispatchEvent(new Event("resize")); }, time); });
+  }
+  window.addEventListener("click", function (e) {
+    if (!e.target.closest || !e.target.closest(".fullscreen-icon,.ytp-fullscreen-button")) return;
+    if (!/^\/watch\/?$/.test(location.pathname)) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    setFull(!full);
+  }, true);
+  if (window.HTMLVideoElement && HTMLVideoElement.prototype.webkitEnterFullscreen) {
+    HTMLVideoElement.prototype.webkitEnterFullscreen = HTMLVideoElement.prototype.webkitEnterFullScreen =
+      function () { setFull(true); };
+  }
+
+  // --- Lecture en arrière-plan, au choix dans le lecteur ---
+
+  var background = keep("background") === "on";
+  var reallyHidden = Object.getOwnPropertyDescriptor(Document.prototype, "hidden").get;
+  var pausedAt = 0, hiddenAt = 0;
+  Object.defineProperty(document, "hidden", { configurable: true, get: function () { return !background && reallyHidden.call(document); } });
+  Object.defineProperty(document, "visibilityState", { configurable: true,
+    get: function () { return document.hidden ? "hidden" : "visible"; } });
+  // Le téléphone coupe la vidéo en quittant l'appli : on la relance une fois. Une pause choisie reste une pause.
+  function resume() {
+    var video = document.querySelector("#movie_player video");
+    if (background && !config.paused && video && video.paused && !video.ended && Date.now() - pausedAt < 2500) {
+      pausedAt = 0;
+      video.play().catch(function () { /* le téléphone refuse */ });
+    }
+  }
+  window.addEventListener("visibilitychange", function (e) {
+    if (!background) return;
+    e.stopImmediatePropagation();
+    if (reallyHidden.call(document)) { hiddenAt = Date.now(); resume(); }
+  }, true);
+  document.addEventListener("pause", function (e) {
+    if (!e.target.closest || !e.target.closest("#movie_player")) return;
+    pausedAt = Date.now();
+    if (background && reallyHidden.call(document) && pausedAt - hiddenAt < 2500) setTimeout(resume, 80);
+  }, true);
 
   // YouTube ne voit la fin d'une vidéo que s'il doit enchaîner. S'il ne le fait pas, on passe à la suite.
   window.addEventListener("ended", function (e) {
@@ -517,8 +780,16 @@
         redraw();
       });
     }));
+    box.append(button("Lecture en arrière-plan", [icon(HEADPHONES)], background, function () {
+      background = !background;
+      keep("background", background ? "on" : "off");
+      note(background ? "Continue hors de l’appli" : "S’arrête hors de l’appli");
+      check();
+      redraw();
+    }));
     place.parentElement.appendChild(box);
   }
+  var HEADPHONES = ["M4 15v-3a8 8 0 0 1 16 0v3", "M4 15a2 2 0 0 1 2-2h1v7H6a2 2 0 0 1-2-2z", "M20 15a2 2 0 0 0-2-2h-1v7h1a2 2 0 0 0 2-2z"];
 
   // Grille de choix par-dessus la vidéo. `items` : [texte, valeur].
   function openPanel(items, chosen, label, pick) {
@@ -568,6 +839,19 @@
 
   var drag = null;
   function box() { return document.getElementById("player-container-id"); }
+  // YouTube a déjà vu le doigt se poser : sans cela, il croit à un appui long et passe en x2.
+  function letGo(e) {
+    var t = e.changedTouches[0];
+    try {
+      e.target.dispatchEvent(new TouchEvent("touchcancel", { bubbles: true, cancelable: true, touches: [], targetTouches: [], changedTouches: [t] }));
+    } catch (x) { /* vieux navigateur */ }
+    [0, 300, 700].forEach(function (time) {
+      setTimeout(function () {
+        var video = document.querySelector("#movie_player video");
+        if (video && video.playbackRate !== speed) video.playbackRate = speed;
+      }, time);
+    });
+  }
   function release() {
     if (drag && drag.on && box()) box().style.transform = "";
     drag = null;
@@ -587,8 +871,15 @@
     var x = e.touches[0].clientX - drag.x, y = e.touches[0].clientY - drag.y;
     if (!drag.on) {
       if (Math.abs(x) < 4 && Math.abs(y) < 4) { if (y > 0 && e.cancelable) e.preventDefault(); return; }
-      if (y <= Math.abs(x)) { drag = null; return; }
+      if (Math.abs(y) <= Math.abs(x) || (y < 0 && full)) { drag = null; return; }
       drag.on = true;
+      drag.up = y < 0;
+    }
+    if (drag.up || full) { // vers le haut : plein écran ; vers le bas en plein écran : on en sort
+      drag.by = y;
+      if (e.cancelable) e.preventDefault();
+      e.stopPropagation();
+      return;
     }
     drag.by = Math.max(0, y);
     if (e.cancelable) e.preventDefault(); // sinon la page se recharge en tirant
@@ -597,12 +888,14 @@
   }, { passive: false, capture: true });
   window.addEventListener("touchend", function (e) {
     if (!drag || !drag.on) { drag = null; return; }
-    var far = drag.by > 70;
+    var far = drag.by > 70, up = drag.up, high = drag.by < -50;
     e.stopPropagation(); // ce n'est pas un toucher sur la vidéo
+    if (e.cancelable) e.preventDefault();
     release();
-    if (far) send({ type: "mini" });
-  }, true);
-  window.addEventListener("touchcancel", release, true);
+    letGo(e);
+    if (up) { if (high) setFull(true); } else if (far && full) setFull(false); else if (far) send({ type: "mini" });
+  }, { passive: false, capture: true });
+  window.addEventListener("touchcancel", function (e) { if (e.isTrusted) release(); }, true);
 
   // --- Un seul Short : pas de passage au suivant ---
 
@@ -658,10 +951,41 @@
     return !video || video.paused;
   }
 
+  // Un fondu à chaque changement de page.
+  var address = "";
+  function turnPage() {
+    var next = location.pathname + location.search, root = document.documentElement;
+    if (next === address) return;
+    root.removeAttribute("data-dose-turn");
+    void root.offsetWidth;
+    root.setAttribute("data-dose-turn", "");
+    address = next;
+  }
+
+  // Changer de page sans tout recharger, comme quand on touche un lien. Répond non si ce n'est pas possible.
+  function go(to) {
+    var before = location.pathname + location.search, app = document.querySelector("ytm-app");
+    if (!app || to === before) return false;
+    setFull(false);
+    var link = document.createElement("a");
+    link.href = to;
+    link.hidden = true;
+    app.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(function () {
+      if (location.pathname + location.search === before) location.href = to;
+    }, 1200);
+    return true;
+  }
+
   function check() {
     var root = document.documentElement;
     if (!root) return;
-    if (!style.isConnected) root.appendChild(style);
+    if (!style.isConnected) { root.appendChild(style); root.appendChild(blues); }
+    turnPage();
+    paintBlues();
+    root.toggleAttribute("data-dose-mix", /[?&]list=RD/.test(location.search));
 
     var path = location.pathname;
     var short = shortId(path);
@@ -671,6 +995,8 @@
       return;
     }
     firstShort = short;
+    if (full && !/^\/watch\/?$/.test(path)) setFull(false);
+    drawCover();
 
     if (dirty) {
       dirty = false;
@@ -683,7 +1009,7 @@
     sendLeft(id);
     var page = {
       type: "page", path: path, address: path + location.search, stopped: stopped(), reel: !!short, later: isLater(path, location.search),
-      covered: bottomTaken(), video: id || "",
+      covered: bottomTaken(), background: background, video: id || "",
       ended: !!id && watching.id === id && watching.ended, noVideo: !!id && !config.videosLeft && !isCounted(id)
     };
     var key = JSON.stringify(page);
@@ -710,7 +1036,11 @@
       if (config.paused) document.querySelectorAll("video,audio").forEach(function (m) { m.pause(); });
       check();
     },
+    go: go,
+    full: setFull,
+    resume: resume,
     mini: function (on) {
+      setFull(false);
       var panel = document.getElementById("dose-panel");
       if (panel) panel.remove();
       document.documentElement.toggleAttribute("data-dose-mini", on);
@@ -728,6 +1058,7 @@
   new MutationObserver(function (changes) {
     drawTools();
     drawSponsors();
+    drawCover();
     // Le lecteur bouge sans arrêt : il ne demande pas de refiltrer les listes.
     if (!dirty) dirty = changes.some(function (c) {
       var node = c.target.nodeType === 1 ? c.target : c.target.parentElement;

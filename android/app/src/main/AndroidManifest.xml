@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Pour qu'une vidéo continue hors de l'appli, si c'est choisi dans le lecteur. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <application
         android:label="Dose YT"
@@ -35,6 +39,7 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
+        <service android:name=".PlayService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
         <activity android:name=".SettingsActivity" android:label="Réglages" android:exported="false" />
     </application>
 </manifest>

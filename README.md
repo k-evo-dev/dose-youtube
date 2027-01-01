@@ -10,18 +10,21 @@ Dose n'est pas liée à YouTube ni à Google.
 ![Réglages](apercu/dose-reglages.png)
 
 Ces images sont des maquettes (`apercu/dose.html`), avec des chaînes inventées.
-Photos : picsum.photos (Unsplash).
+Photos : picsum.photos (Unsplash). Police sur Android : Nunito (licence OFL).
 
 ## Options
 
 - Shorts : tout bloquer, un seul à la fois, ou ne rien bloquer.
-- Limite de temps et de vidéos par jour. Une vidéo compte après 3 secondes de lecture.
+- Limite de temps et de vidéos par jour. Une vidéo compte après 3 secondes de lecture,
+  ou après 15 secondes d'aperçu dans une liste.
 - Rallonge de 5 minutes, une fois par jour. Blocage de nuit.
 - La vidéo en cours peut se finir quand le temps est écoulé. Un sablier prévient si elle est trop longue.
 - Pubs enlevées, dans les listes et dans les vidéos. Passages sponsorisés sautés (SponsorBlock).
 - Commentaires masqués, vidéos masquées selon tes mots ou tes chaînes.
 - Suggestions gardées, ou masquées si tu veux.
-- Dans le lecteur : enchaîner ou boucle, vitesse de x1 à x3, qualité au choix (MAX = 1440p), temps restant.
+- Dans le lecteur : enchaîner ou boucle, vitesse de x1 à x3, qualité au choix (MAX = 1440p), temps restant,
+  lecture en arrière-plan (le casque). Glisser vers le haut : plein écran.
+- Un signet à côté de chaque vidéo l'enregistre dans À regarder plus tard.
 - Petit lecteur : glisse la vidéo vers le bas, elle continue dans un coin pendant que tu navigues.
 - Thème clair, sombre ou couleur au choix, images en noir et blanc.
 - Temps restant à l'écran et bilan de la semaine, gardés sur le téléphone.
@@ -47,7 +50,7 @@ Liens reconnus sur iPhone : `doseyt://youtube`, `doseyt://later`, `doseyt://open
   Dose n'envoie à SponsorBlock que le début d'une empreinte de la vidéo, jamais son adresse.
 - Google peut refuser la connexion dans une appli comme celle-ci. Sans connexion : pas d'abonnements,
   de suggestions personnelles ni de playlist À regarder plus tard.
-- Pas de notifications ni de lecture hors de l'appli. Le petit lecteur reste dans Dose.
+- Pas de notifications ni de téléchargement de vidéos. Le petit lecteur reste dans Dose.
 - Les limites ne comptent que le temps passé dans Dose.
 
 ## Essayer les filtres

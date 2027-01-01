@@ -2,7 +2,8 @@
 // Avec `signal` en plus : envoie à l'appli le signal du glissement vers le bas, car YouTube refuse
 // de lire les vidéos sur les serveurs de GitHub (« confirmer que vous n'êtes pas un robot »).
 // Demande `adb forward tcp:9222 localabstract:webview_devtools_remote_<pid>`.
-const signal = process.argv[3] === 'signal' ? `doseAndroid.postMessage('{"type":"mini"}');` : '';
+const signal = process.argv[3] === 'signal' ? `doseAndroid.postMessage('{"type":"mini"}');`
+  : (process.argv[3] || '').startsWith('code:') ? process.argv[3].slice(5) + ';' : '';
 const code = signal + `JSON.stringify((() => {
   const p = document.querySelector('#player-container-id'), v = document.querySelector('#movie_player video');
   const r = p && p.getBoundingClientRect();

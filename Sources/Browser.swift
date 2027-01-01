@@ -1,3 +1,4 @@
+import AVFoundation
 import Combine
 import SwiftUI
 import WebKit
@@ -34,6 +35,12 @@ final class Browser: NSObject, ObservableObject {
     @Published private(set) var ended = false
     /// Secondes avant la fin de la vidéo, à la vitesse choisie.
     @Published private(set) var left = 0
+    /// La vidéo prend tout l'écran. `wide` : elle est plus large que haute.
+    @Published private(set) var full = false
+    private(set) var wide = true
+    /// Choisi dans le lecteur : la vidéo continue hors de l'appli.
+    private(set) var background = false { didSet { if background != oldValue { keepSound() } } }
+    private var stopped = true
     /// La vidéo du petit lecteur, ou rien.
     @Published private(set) var miniVideo = ""
     private var miniEnded = false
@@ -62,14 +69,15 @@ final class Browser: NSObject, ObservableObject {
     private var lastList = "/"
 
     /// Ce qui se lit, en grand ou en petit.
-    var playing: (video: String, ended: Bool, left: Int) {
-        video.isEmpty ? (miniVideo, miniEnded, miniLeft) : (video, ended, left)
+    var playing: (video: String, ended: Bool, left: Int, stopped: Bool) {
+        video.isEmpty ? (miniVideo, miniEnded, miniLeft, stage.stopped) : (video, ended, left, stopped)
     }
 
     private static func makeView() -> WKWebView {
         let config = WKWebViewConfiguration()
         config.allowsInlineMediaPlayback = true
-        config.mediaTypesRequiringUserActionForPlayback = .audio
+        // Sinon YouTube démarre sans le son, avec un gros bouton blanc.
+        config.mediaTypesRequiringUserActionForPlayback = []
         config.preferences.isElementFullscreenEnabled = true
         // Hors de l'appli, le temps ne serait plus compté.
         config.allowsPictureInPictureMediaPlayback = false
@@ -98,6 +106,8 @@ final class Browser: NSObject, ObservableObject {
         view.navigationDelegate = self
         view.uiDelegate = self
         view.allowsBackForwardNavigationGestures = true
+        // Curseur et sélection de texte : rouges, pas bleus.
+        view.tintColor = UIColor(red: 230 / 255, green: 0, blue: 46 / 255, alpha: 1)
         let refresh = UIRefreshControl()
         refresh.addTarget(self, action: #selector(pulled), for: .valueChanged)
         view.scrollView.refreshControl = refresh
@@ -141,6 +151,36 @@ final class Browser: NSObject, ObservableObject {
         for source in ["window.__doseConfig = \(settings); window.__doseSpeed = \(speed);", script] {
             controller.addUserScript(
                 WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
+    }
+
+    // MARK: Plein écran et arrière-plan
+
+    func enterFull() {
+        guard !video.isEmpty, !reel, !full else { return }
+        view.evaluateJavaScript("window.__dose && window.__dose.full(true); null", completionHandler: nil)
+    }
+
+    func leaveFull() {
+        guard full else { return }
+        full = false
+        view.evaluateJavaScript("window.__dose && window.__dose.full(false); null", completionHandler: nil)
+    }
+
+    private func keepSound() {
+        let session = AVAudioSession.sharedInstance()
+        try? session.setCategory(background ? .playback : .soloAmbient, mode: background ? .moviePlayback : .default)
+        if background { try? session.setActive(true) }
+    }
+
+    /// L'appli quitte l'écran. iOS coupe la vidéo : on la relance si c'est demandé.
+    func leftScreen() {
+        let page = video.isEmpty ? mini ?? view : view
+        guard background else { return page.pauseAllMediaPlayback() }
+        for delay in [0.1, 0.6, 1.5] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
+                page.evaluateJavaScript("window.__dose && window.__dose.resume(); null", completionHandler: nil)
+            }
         }
     }
 
@@ -210,6 +250,8 @@ final class Browser: NSObject, ObservableObject {
         video = ""
         ended = false
         left = 0
+        stopped = true
+        full = false
     }
 
     func open(_ url: URL) {
@@ -220,8 +262,18 @@ final class Browser: NSObject, ObservableObject {
 
     func openHome() { open(Browser.home) }
 
+    /// Change de page sans recharger tout YouTube quand c'est possible : c'est bien plus rapide.
     func openPage(_ address: String) {
-        if let url = URL(string: address, relativeTo: Browser.home) { open(url.absoluteURL) }
+        guard let url = URL(string: address, relativeTo: Browser.home)?.absoluteURL else { return }
+        guard !signingIn, !failed, let now = view.url, Browser.isYouTube(now),
+              let data = try? JSONEncoder().encode(address), let text = String(data: data, encoding: .utf8) else {
+            return open(url)
+        }
+        let page = view
+        page.evaluateJavaScript("!!(window.__dose && window.__dose.go(\(text)))") { [weak self] done, _ in
+            guard let self, self.view === page, done as? Bool != true else { return }
+            self.open(url)
+        }
     }
 
     /// La page « Vous » : compte, historique et playlists. Elle propose la connexion si besoin.
@@ -307,6 +359,8 @@ extension Browser: WKScriptMessageHandler {
             covered = body["covered"] as? Bool ?? false
             video = body["video"] as? String ?? ""
             ended = body["ended"] as? Bool ?? false
+            stopped = body["stopped"] as? Bool ?? true
+            background = body["background"] as? Bool ?? false
             if video.isEmpty {
                 lastList = body["address"] as? String ?? "/"
             } else {
@@ -314,6 +368,9 @@ extension Browser: WKScriptMessageHandler {
             }
         case "mini":
             minimize()
+        case "full":
+            wide = body["wide"] as? Bool ?? true
+            full = body["on"] as? Bool ?? false
         case "speed":
             keepSpeed(body)
         case "left":

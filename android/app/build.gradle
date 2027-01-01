@@ -39,6 +39,7 @@ android {
 
 def filtres = tasks.register("copierFiltres", Copy) {
     from "../../Web/dose.js"
+    from "../police" // Nunito, téléchargée par GitHub
     into layout.buildDirectory.dir("filtres")
 }
 tasks.named("preBuild") { dependsOn filtres }

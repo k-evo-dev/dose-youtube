@@ -84,6 +84,8 @@ struct GlassBar: View {
     @GestureState private var finger: CGFloat?
     /// La page demandée, le temps qu'elle s'ouvre.
     @State private var asked: BarTab?
+    /// La dernière page de la barre : la pastille y reste pendant une vidéo ou une recherche.
+    @State private var last: BarTab = .home
     @State private var width: CGFloat = 0
 
     private var tabs: [BarTab] { BarTab.visible(store.options) }
@@ -96,7 +98,8 @@ struct GlassBar: View {
         case "/": return .home
         // Sans suggestions, l'accueil est la page des abonnements.
         case "/feed/subscriptions": return store.options.hideSuggestions ? .home : .menu
-        case "/feed/history", "/feed/playlists", "/feed/library": return .menu
+        // Les vidéos J'aime et les autres playlists viennent du menu.
+        case "/feed/history", "/feed/playlists", "/feed/library", "/playlist": return .menu
         default: return nil
         }
     }
@@ -104,7 +107,7 @@ struct GlassBar: View {
     /// L'icône sous la pastille.
     private var shown: BarTab? {
         if let finger { return tab(at: finger) }
-        return menuOpen ? .menu : asked ?? current
+        return menuOpen ? .menu : asked ?? current ?? last
     }
 
     private func tab(at x: CGFloat) -> BarTab? {
@@ -124,7 +127,11 @@ struct GlassBar: View {
             bar
         }
         .animation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.85), value: menuOpen)
-        .onChange(of: current) { _ in asked = nil }
+        .onChange(of: current) { tab in
+            guard let tab else { return }
+            last = tab
+            asked = nil
+        }
         .onChange(of: shown) { _ in
             if finger != nil { UISelectionFeedbackGenerator().selectionChanged() }
         }
@@ -235,7 +242,8 @@ extension View {
     @ViewBuilder func liquidGlass() -> some View {
         #if compiler(>=6.2)
         if #available(iOS 26.0, *) {
-            glassEffect(.regular.interactive(), in: .capsule)
+            // Sans `interactive` : le verre clignotait à chaque toucher.
+            glassEffect(.regular, in: .capsule)
         } else {
             frostedGlass()
         }

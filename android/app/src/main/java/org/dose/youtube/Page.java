@@ -12,6 +12,7 @@ import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
+import android.webkit.WebResourceResponse;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -37,6 +38,7 @@ final class Page extends WebView {
     }
 
     static final String HOME = "https://m.youtube.com";
+    private static final String FONT = HOME + "/dose-police.ttf";
     private static final Set<String> SITES = new HashSet<>(Arrays.asList(HOME, "https://www.youtube.com"));
 
     private final String script;
@@ -70,6 +72,17 @@ final class Page extends WebView {
         }
 
         setWebViewClient(new WebViewClient() {
+            /** La police de l'appli, pour les pages de YouTube. */
+            @Override
+            public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
+                if (!FONT.equals(request.getUrl().toString())) return null;
+                try {
+                    return new WebResourceResponse("font/ttf", null, context.getAssets().open("nunito.ttf"));
+                } catch (java.io.IOException e) {
+                    return null;
+                }
+            }
+
             @Override
             public void onPageStarted(WebView view, String url, Bitmap icon) {
                 MainActivity.log("commence " + url);
@@ -126,6 +139,18 @@ final class Page extends WebView {
     }
 
     void run(String call) { evaluateJavascript("window.__dose&&window.__dose." + call + ";null", null); }
+
+    /** Change de page sans recharger tout YouTube quand c'est possible : c'est bien plus rapide. */
+    void go(String address) {
+        String now = getUrl();
+        if (now == null || !now.startsWith(HOME) || !address.startsWith("/")) {
+            open(address);
+            return;
+        }
+        evaluateJavascript("!!(window.__dose&&window.__dose.go(" + JSONObject.quote(address) + "))", done -> {
+            if (!"true".equals(done)) open(address);
+        });
+    }
 
     void open(String address) {
         MainActivity.log("ouvre " + address);

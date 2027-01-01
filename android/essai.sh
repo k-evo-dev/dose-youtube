@@ -52,6 +52,20 @@ etat agrandie
 ecran
 ! grep -q "Fermer le petit lecteur" captures/ecran.xml || rate "retour en grand"
 echo "OK : retour en grand"
+# Plein écran : l'écran se couche et la barre disparaît, puis tout revient.
+commande() { # exécute du code dans la page de la vidéo
+  adb forward tcp:9222 "localabstract:webview_devtools_remote_$(adb shell pidof $APP | tr -d '\r')" > /dev/null
+  node android/etat.js "$1" "$2"
+}
+commande "plein écran" "code:__dose.full(true)" || true
+photo 6-plein-ecran 6
+ecran
+! grep -q "À regarder plus tard" captures/ecran.xml || rate "la barre reste en plein écran"
+adb shell dumpsys window displays | grep -oE "cur=[0-9]+x[0-9]+" | head -1 | tee captures/sens.txt
+node -e 'const [l, h] = require("fs").readFileSync("captures/sens.txt", "utf8").match(/\d+/g).map(Number); process.exit(l > h ? 0 : 1)' || rate "l'écran ne se couche pas"
+adb shell input keyevent BACK
+photo 7-sortie 6
+voit "À regarder plus tard" "sortie du plein écran"
 # La pastille glisse de la maison jusqu'à l'horloge.
 milieu() {
   NOM="$1" node -e '
@@ -65,5 +79,5 @@ etat "glissement de la barre" | tee captures/barre.txt
 grep -q "list=WL" captures/barre.txt || rate "la pastille ne suit pas le doigt"
 echo "OK : pastille glissée"
 touche "Réglages"
-photo 6-reglages 5
+photo 8-reglages 5
 voit "Limites par jour" "réglages"

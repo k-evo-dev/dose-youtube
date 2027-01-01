@@ -14,6 +14,10 @@ Répondre en français, simplement. Version YouTube de Dose Instagram (dossier v
 - Couleurs : rouge et noir. Logo très proche de celui de YouTube (écran rouge en forme de D, triangle blanc, fond noir).
 
 - La pastille rouge de la barre se glisse au doigt d'une icône à l'autre (menu compris) ; toucher marche aussi. Le menu est un panneau à nous, car SwiftUI ne sait pas ouvrir un `Menu` tout seul.
+- Pas de bleu, police ronde (SF Rounded, Nunito sur Android), pas de thèmes en haut, pas d'offres Premium, pas de texte sous un Short seul.
+- Plein écran fait par `dose.js` (`setFull`), pas par iOS : celui d'iOS met en pause en sortant et cache les couleurs de la barre.
+- Changement de page par `__dose.go` (sans recharger). L'aperçu d'une liste compte après 15 s.
+- Téléchargement de vidéos : pas fait, YouTube l'interdit et il faudrait contourner sa protection.
 - Toujours une sortie : flèche retour en haut hors de l'accueil, maison qui rouvre l'accueil, barre cachée seulement par un vrai panneau.
 
 ## Code

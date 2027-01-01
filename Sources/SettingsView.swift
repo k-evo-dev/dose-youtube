@@ -117,7 +117,7 @@ struct SettingsView: View {
         } header: {
             Text("Accueil et vidéos")
         } footer: {
-            Text("Les passages sponsorisés viennent de la communauté SponsorBlock (sponsor.ajay.app). Touche un passage rouge sur la barre pour le regarder quand même. Sans suggestions, Dose s’ouvre sur tes abonnements.")
+            Text("Les passages sponsorisés viennent de la communauté SponsorBlock (sponsor.ajay.app). Touche un passage rouge sur la barre pour le regarder quand même. Dans le lecteur, le casque garde la vidéo hors de l’appli. Sans suggestions, Dose s’ouvre sur tes abonnements.")
         }
     }
 
@@ -249,7 +249,7 @@ struct WeekView: View {
                       text: "sur YouTube ces 7 derniers jours, en minutes par jour",
                       limit: store.options.minutes) { $0.seconds / 60 }
                 chart(title: videos < 2 ? "\(videos) vidéo" : "\(videos) vidéos",
-                      text: "regardées plus de 3 secondes, par jour",
+                      text: "regardées, par jour",
                       limit: store.options.videos) { $0.videos }
             }
             .padding(20)

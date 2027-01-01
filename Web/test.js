@@ -56,6 +56,16 @@ assert.equal(d.qualityFor("hd1440", levels), "hd1440");          // MAX : jamais
 assert.equal(d.qualityFor("hd1440", levels.slice(3)), "hd720");  // pas de 1440p : la meilleure en dessous
 assert.equal(d.qualityFor("large", levels), "large");
 assert.equal(d.qualityFor("large", ["medium", "small", "auto"]), "medium"); // vieille vidéo
+assert.equal(d.isOffer("Obtenir YouTube Premium"), true);
+assert.equal(d.isOffer(" Télécharger "), true);
+assert.equal(d.isOffer("Enregistrer dans une playlist"), false);
+assert.equal(d.withoutBlue("#3ea6ff", true), "#ff7a8a");
+assert.equal(d.withoutBlue("#065fd4", false), "#c4001f");
+assert.equal(d.withoutBlue("#def1ff", false), "#fde4e8");
+assert.equal(d.withoutBlue("#263850", true), "#3a1a20");
+assert.equal(d.withoutBlue("rgba(0,0,0,0.1)", true), null);
+assert.equal(d.withoutBlue("#0f0f0f", true), null);
+assert.equal(d.withoutBlue("#ff0033", true), null);
 assert.equal(d.clock(1301), "21:41");
 assert.equal(d.clock(3725), "1:02:05");
 console.log("Filtres : tous les tests passent.");

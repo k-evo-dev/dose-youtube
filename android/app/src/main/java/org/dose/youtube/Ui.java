@@ -9,6 +9,7 @@ import android.graphics.Path;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.InsetDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.view.Gravity;
 import android.view.View;
@@ -23,7 +24,24 @@ final class Ui {
     static final int RED = 0xFFE6002E;
     static final int COAL = 0xFF0F0F0F;
     static final int MIST = 0xFFC4C4C4;
-    static final Typeface BOLD = Typeface.create("sans-serif-medium", Typeface.BOLD);
+
+    private static Typeface soft, softBold;
+    /** Nunito, une police ronde et calme. Sans elle, celle d'Android. */
+    static Typeface font(Context context, boolean bold) {
+        if (soft == null) {
+            soft = nunito(context, 500);
+            softBold = nunito(context, 700);
+        }
+        return bold ? softBold : soft;
+    }
+
+    private static Typeface nunito(Context context, int weight) {
+        Typeface font = null;
+        try {
+            font = new Typeface.Builder(context.getAssets(), "nunito.ttf").setFontVariationSettings("'wght' " + weight).build();
+        } catch (RuntimeException e) { /* police absente */ }
+        return font != null ? font : Typeface.create("sans-serif-medium", weight > 600 ? Typeface.BOLD : Typeface.NORMAL);
+    }
 
     static int dp(Context context, float value) {
         return Math.round(value * context.getResources().getDisplayMetrics().density);
@@ -61,7 +79,7 @@ final class Ui {
         view.setText(value);
         view.setTextSize(size);
         view.setTextColor(color);
-        if (bold) view.setTypeface(BOLD);
+        view.setTypeface(font(context, bold));
         return view;
     }
 
@@ -72,6 +90,15 @@ final class Ui {
         button.setContentDescription(label);
         button.setBackground(ripple(null));
         button.setOnClickListener(action);
+        return button;
+    }
+
+    /** Une icône dans un petit rond ajusté. */
+    static ImageButton round(Context context, int image, String label, View.OnClickListener action) {
+        ImageButton button = icon(context, image, label, 0, action);
+        button.setBackground(ripple(new InsetDrawable(pill(context, 0x1A888888, 0), dp(context, 5))));
+        button.setScaleType(ImageButton.ScaleType.FIT_CENTER);
+        button.setPadding(dp(context, 11), dp(context, 11), dp(context, 11), dp(context, 11));
         return button;
     }
 

@@ -66,6 +66,10 @@ jobs:
           photo 3-video 32
           photo 4-petit-lecteur 30
           photo 5-video-agrandie 30
+          photo 6-plein-ecran 28
+          photo 7-sortie 24
+          photo 8-recherche 22
+          photo 9-menu 20
           ouverte
       - uses: actions/upload-artifact@v4
         if: always()
@@ -88,6 +92,10 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.10.2
+      # Nunito, police libre (licence OFL), prise chez Google Fonts à une version fixe.
+      - run: |
+          mkdir -p android/police
+          curl -fsSL -o android/police/nunito.ttf "https://raw.githubusercontent.com/google/fonts/8b0a1d0f5983c89bc2b93f1b5fb55f9e252744b5/ofl/nunito/Nunito%5Bwght%5D.ttf"
       - name: Fabriquer
         env:
           DOSE_CLE: ${{ secrets.DOSE_CLE }}

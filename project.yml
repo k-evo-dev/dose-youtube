@@ -24,6 +24,7 @@ targets:
           - UIInterfaceOrientationPortrait
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
+        UIBackgroundModes: [audio] # lecture hors de l'appli, si elle est choisie dans le lecteur
         NSCameraUsageDescription: Pour envoyer une image ou une vidéo sur YouTube.
         NSMicrophoneUsageDescription: Pour la recherche vocale de YouTube.
         NSPhotoLibraryAddUsageDescription: Pour enregistrer une image depuis YouTube.

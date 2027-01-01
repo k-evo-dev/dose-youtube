@@ -1,7 +1,38 @@
 import SwiftUI
 
+/// Le sens de l'écran. En plein écran, une vidéo large reste couchée même si la rotation est verrouillée.
+@MainActor
+enum Turn {
+    static var allowed: UIInterfaceOrientationMask = .allButUpsideDown
+
+    static func ask(_ mask: UIInterfaceOrientationMask) {
+        allowed = mask
+        for case let scene as UIWindowScene in UIApplication.shared.connectedScenes {
+            scene.keyWindow?.rootViewController?.setNeedsUpdateOfSupportedInterfaceOrientations()
+            if mask != .allButUpsideDown {
+                scene.requestGeometryUpdate(.iOS(interfaceOrientations: mask)) { _ in }
+            }
+        }
+    }
+}
+
+final class AppDelegate: NSObject, UIApplicationDelegate {
+    func application(_ application: UIApplication,
+                     supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask {
+        Turn.allowed
+    }
+}
+
+extension View {
+    /// La police ronde d'Apple, plus douce.
+    @ViewBuilder func softFont() -> some View {
+        if #available(iOS 16.1, *) { fontDesign(.rounded) } else { self }
+    }
+}
+
 @main
 struct DoseApp: App {
+    @UIApplicationDelegateAdaptor(AppDelegate.self) private var delegate
     @StateObject private var store = Store()
     @StateObject private var browser = Browser()
 
@@ -11,6 +42,7 @@ struct DoseApp: App {
                 .environmentObject(store)
                 .environmentObject(browser)
                 .tint(.accent)
+                .softFont()
         }
     }
 }
@@ -28,6 +60,8 @@ struct MainView: View {
     @State private var started = false
     /// Vidéo commencée avant la limite, qu'on laisse finir.
     @State private var allowed = ""
+    /// Le téléphone a été couché depuis le début du plein écran.
+    @State private var laid = false
 
     @State private var clock = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
 
@@ -46,8 +80,13 @@ struct MainView: View {
         return browser.noVideo ? .videos : nil
     }
 
+    /// Une vidéo continue hors de l'appli : son temps compte aussi.
+    private var listening: Bool {
+        phase != .active && browser.background && !browser.playing.video.isEmpty && !browser.playing.stopped
+    }
+
     private var counting: Bool {
-        phase == .active && store.welcomed && !settings && gate == nil && !browser.failed && !browser.signingIn
+        (phase == .active || listening) && store.welcomed && !settings && gate == nil && !browser.failed && !browser.signingIn
     }
 
     private var config: WebConfig {
@@ -67,9 +106,9 @@ struct MainView: View {
 
     private var single: Bool { browser.reel && store.options.reels == .single && gate == nil }
 
-    /// La barre s'efface devant un blocage, un menu de YouTube, la connexion, et téléphone couché.
+    /// La barre s'efface devant un blocage, un menu de YouTube, la connexion et en plein écran.
     private var showsBar: Bool {
-        gate == nil && !single && !browser.failed && !browser.signingIn && !browser.covered && height != .compact
+        gate == nil && !single && !browser.failed && !browser.signingIn && !browser.covered && !browser.full
     }
 
     private var background: Color {
@@ -85,19 +124,35 @@ struct MainView: View {
     }
 
     var body: some View {
+        limited
+            .statusBarHidden(browser.full)
+            .persistentSystemOverlays(browser.full ? .hidden : .automatic)
+            .onChange(of: browser.full) { fullChanged($0) }
+            .onChange(of: height) { if $0 == .compact { browser.enterFull() } }
+            .onChange(of: browser.video) { _ in if height == .compact { browser.enterFull() } }
+            .onReceive(NotificationCenter.default.publisher(for: UIDevice.orientationDidChangeNotification)) { _ in
+                phoneTurned()
+            }
+    }
+
+    private var limited: some View {
         content
             .preferredColorScheme(!store.welcomed || dark ? .dark : .light)
             .onAppear(perform: start)
             .onChange(of: config) { browser.apply($0) }
             .onReceive(clock) { _ in tick() }
             .onOpenURL(perform: open)
-            .sheet(isPresented: $settings) { SettingsView() }
+            .sheet(isPresented: $settings) { SettingsView().softFont() }
+            .onChange(of: gate) { if $0 != nil { browser.leaveFull() } }
+            .onChange(of: phase) { if $0 == .background { browser.leftScreen() } }
     }
 
     @ViewBuilder private var content: some View {
         if store.welcomed {
             VStack(spacing: 0) {
-                TopBar(background: background, tooLong: tooLong) { settings = true }
+                if !browser.full {
+                    TopBar(background: background, tooLong: tooLong) { settings = true }
+                }
                 ZStack(alignment: .top) {
                     WebContainer(browser: browser, dark: dark)
                         .accessibilityHidden(gate != nil || browser.failed)
@@ -132,11 +187,10 @@ struct MainView: View {
                     }
                 }
                 .animation(.easeOut(duration: 0.2), value: showsBar)
-                if single { ReelBar() }
             }
-            .background(background.ignoresSafeArea())
+            .background((browser.full ? Color.black : background).ignoresSafeArea())
             // Le site gère lui-même le clavier, et la barre reste dessous.
-            .ignoresSafeArea(.all, edges: .bottom)
+            .ignoresSafeArea(.all, edges: browser.full ? .all : .bottom)
         } else {
             WelcomeView()
         }
@@ -156,13 +210,43 @@ struct MainView: View {
     private func start() {
         guard !started else { return }
         started = true
+        UIDevice.current.beginGeneratingDeviceOrientationNotifications()
         browser.onVideo = { [weak store] in store?.addVideo() }
         browser.apply(config)
         // Un lien doseyt:// a pu ouvrir une page avant l'affichage.
         if browser.view.url == nil, !browser.loading { browser.openHome() }
         #if DEBUG
+        store.options.night = false // les serveurs d'essai tournent aussi la nuit
         rehearse()
         #endif
+    }
+
+    private func fullChanged(_ on: Bool) {
+        let lying = UIDevice.current.orientation.isLandscape
+        if on {
+            laid = lying
+            if browser.wide { Turn.ask(.landscape) }
+        } else {
+            Turn.ask(.portrait)
+            // Téléphone encore couché : on attend qu'il soit redressé, sinon le plein écran revient aussitôt.
+            if !lying {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1) { if !browser.full { Turn.ask(.allButUpsideDown) } }
+            }
+        }
+    }
+
+    private func phoneTurned() {
+        let now = UIDevice.current.orientation
+        if now.isLandscape {
+            laid = true
+        } else if now == .portrait {
+            if browser.full {
+                if laid, browser.wide { browser.leaveFull() }
+            } else {
+                Turn.ask(.allButUpsideDown)
+            }
+            laid = false
+        }
     }
 
     #if DEBUG
@@ -172,12 +256,18 @@ struct MainView: View {
         browser.openPage("/watch?v=aqz-KE-bpKQ")
         DispatchQueue.main.asyncAfter(deadline: .now() + 40) { browser.minimize() }
         DispatchQueue.main.asyncAfter(deadline: .now() + 80) { browser.restore() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 105) { browser.enterFull() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 135) { browser.leaveFull() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 155) { browser.openPage("/results?search_query=blender") }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 180) { menuOpen = true }
     }
     #endif
 
     private func tick() {
-        guard phase == .active else { return }
+        guard phase == .active || listening else { return }
         store.tick(counting: counting)
+        // Hors de l'écran, SwiftUI ne prévient plus la page : la limite doit quand même l'arrêter.
+        if phase != .active, gate != nil { browser.apply(config) }
         if !store.isNight, store.remaining != 0 {
             allowed = store.options.finishVideo ? browser.playing.video : ""
         } else if !finishing {
@@ -218,16 +308,14 @@ struct TopBar: View {
     }
 
     var body: some View {
-        HStack(spacing: 4) {
+        HStack(spacing: 2) {
             if !atHome {
                 Button { browser.back() } label: {
-                    Image(systemName: "chevron.left")
-                        .font(.footnote.weight(.bold))
-                        .frame(width: 34, height: 36)
-                        .contentShape(Rectangle())
+                    Image(systemName: "chevron.left").font(.system(size: 17, weight: .bold))
                 }
+                .buttonStyle(RoundButton())
                 .accessibilityLabel("Retour")
-                .padding(.leading, -12)
+                .padding(.leading, -8)
             }
             if store.options.showRemaining, let left = store.remaining {
                 DoseLevel(level: Double(left) / Double(store.options.minutes * 60))
@@ -249,15 +337,14 @@ struct TopBar: View {
                         .frame(width: 36, height: 36)
                         .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
                 .accessibilityLabel("Cette vidéo est plus longue que ton temps restant")
             }
             Spacer()
             Button(action: openSettings) {
-                Image(systemName: "slider.horizontal.3")
-                    .font(.footnote.weight(.semibold))
-                    .frame(width: 40, height: 36)
-                    .contentShape(Rectangle())
+                Image(systemName: "slider.horizontal.3").font(.system(size: 18, weight: .semibold))
             }
+            .buttonStyle(RoundButton())
             .accessibilityLabel("Réglages")
             Button { browser.openProfile() } label: {
                 AsyncImage(url: browser.avatar) { image in
@@ -265,40 +352,29 @@ struct TopBar: View {
                 } placeholder: {
                     Image(systemName: "person.crop.circle").resizable().scaledToFit()
                 }
-                .frame(width: 20, height: 20)
+                .frame(width: 27, height: 27)
                 .clipShape(Circle())
-                .frame(width: 40, height: 36)
-                .contentShape(Rectangle())
             }
+            .buttonStyle(RoundButton())
             .accessibilityLabel("Mon profil YouTube")
         }
         .foregroundColor(.primary)
         .padding(.leading, 16)
-        .padding(.trailing, 6)
+        .padding(.trailing, 8)
         .background(background)
     }
 }
 
-struct ReelBar: View {
-    @EnvironmentObject private var store: Store
-    @EnvironmentObject private var browser: Browser
-
-    var body: some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 2) {
-                Text("Un seul Short").font(.body.weight(.semibold))
-                if store.options.videos > 0 {
-                    Text("\(store.today.videos) sur \(store.options.videos) vidéos aujourd’hui").font(.subheadline)
-                }
-            }
-            Spacer()
-            Button("Retour") { browser.back() }
-                .buttonStyle(MainButton(wide: false))
-        }
-        .foregroundColor(.white)
-        .padding(.horizontal, 20)
-        .padding(.top, 12)
-        .padding(.bottom, 30)
-        .background(Color.coal)
+/// Une icône dans un petit rond ajusté. Le style à nous évite le grand ovale que
+/// l'iPhone ajoute quand « Formes des boutons » est activé.
+struct RoundButton: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .frame(width: 32, height: 32)
+            .background(Color.primary.opacity(0.09), in: Circle())
+            .frame(width: 42, height: 42)
+            .contentShape(Rectangle())
+            .scaleEffect(configuration.isPressed ? 0.92 : 1)
+            .opacity(configuration.isPressed ? 0.7 : 1)
     }
 }
