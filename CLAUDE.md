@@ -13,6 +13,7 @@ Répondre en français, simplement. Version YouTube de Dose Instagram (dossier v
 - Réglages et photo de profil discrets, en haut.
 - Couleurs : rouge et noir. Logo très proche de celui de YouTube (écran rouge en forme de D, triangle blanc, fond noir).
 
+- La pastille rouge de la barre se glisse au doigt d'une icône à l'autre (menu compris) ; toucher marche aussi. Le menu est un panneau à nous, car SwiftUI ne sait pas ouvrir un `Menu` tout seul.
 - Toujours une sortie : flèche retour en haut hors de l'accueil, maison qui rouvre l'accueil, barre cachée seulement par un vrai panneau.
 
 ## Code
@@ -34,3 +35,4 @@ Répondre en français, simplement. Version YouTube de Dose Instagram (dossier v
 - YouTube refuse de lire les vidéos sur les serveurs de GitHub (« not a bot ») : l'essai envoie lui-même le signal du petit lecteur (`android/etat.js`). Ne pas chercher à contourner.
 - Un envoi sur `main` fabrique tout et publie une Release. La branche `android` ne fabrique que l'APK.
 - Le numéro de version (1.N, N = numéro de fabrication) est dans le nom des fichiers et en bas des réglages : le 1er janvier, un ancien fichier avait été réinstallé par erreur.
+- Windows Defender met `Web/dose.js` en quarantaine sur ce PC (`Trojan:JS/FakeUpdate.B`, sans doute une fausse alerte). C'est à l'utilisateur de l'autoriser. Ne jamais enregistrer sa suppression dans git.

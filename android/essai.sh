@@ -52,6 +52,18 @@ etat agrandie
 ecran
 ! grep -q "Fermer le petit lecteur" captures/ecran.xml || rate "retour en grand"
 echo "OK : retour en grand"
+# La pastille glisse de la maison jusqu'à l'horloge.
+milieu() {
+  NOM="$1" node -e '
+    const x = require("fs").readFileSync("captures/ecran.xml", "utf8").split("<node").find(n => n.includes(`"${process.env.NOM}"`));
+    const b = x.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]/).slice(1).map(Number);
+    console.log((b[0] + b[2]) >> 1, (b[1] + b[3]) >> 1)'
+}
+adb shell input swipe $(milieu "Accueil") $(milieu "À regarder plus tard") 800
+sleep 12
+etat "glissement de la barre" | tee captures/barre.txt
+grep -q "list=WL" captures/barre.txt || rate "la pastille ne suit pas le doigt"
+echo "OK : pastille glissée"
 touche "Réglages"
 photo 6-reglages 5
 voit "Limites par jour" "réglages"

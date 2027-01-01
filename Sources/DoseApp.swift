@@ -24,6 +24,7 @@ struct MainView: View {
     @Environment(\.verticalSizeClass) private var height
     @State private var settings = false
     @State private var warning = false
+    @State private var menuOpen = false
     @State private var started = false
     /// Vidéo commencée avant la limite, qu'on laisse finir.
     @State private var allowed = ""
@@ -114,9 +115,18 @@ struct MainView: View {
                     }
                     if warning { warningBanner }
                 }
+                .overlay {
+                    // Toucher à côté du menu le ferme.
+                    if menuOpen, showsBar {
+                        Color.black.opacity(0.15)
+                            .contentShape(Rectangle())
+                            .onTapGesture { menuOpen = false }
+                            .accessibilityHidden(true)
+                    }
+                }
                 .overlay(alignment: .bottom) {
                     if showsBar {
-                        GlassBar()
+                        GlassBar(menuOpen: $menuOpen)
                             .padding(.bottom, 26)
                             .transition(.move(edge: .bottom).combined(with: .opacity))
                     }

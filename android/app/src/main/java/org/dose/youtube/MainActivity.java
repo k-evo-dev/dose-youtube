@@ -72,7 +72,7 @@ public class MainActivity extends Activity implements Page.Listener {
     private ImageButton hourglass;
     private ImageButton avatar;
     private ProgressBar progress;
-    private LinearLayout bar;
+    private Bar bar;
     private LinearLayout shortBar;
     private TextView shortCount;
     private TextView banner;
@@ -280,7 +280,7 @@ public class MainActivity extends Activity implements Page.Listener {
         progress.setProgressTintList(ColorStateList.valueOf(Ui.RED));
         progress.setProgressBackgroundTintList(ColorStateList.valueOf(Color.TRANSPARENT));
         stage.addView(progress, at(Gravity.TOP, LayoutParams.MATCH_PARENT, dp(3)));
-        bar = new LinearLayout(this);
+        bar = new Bar(this);
         bar.setPadding(dp(5), dp(5), dp(5), dp(5));
         bar.setElevation(dp(6));
         FrameLayout.LayoutParams low = at(Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, dp(300), dp(60));
@@ -368,15 +368,17 @@ public class MainActivity extends Activity implements Page.Listener {
                 open(MENU[item.getItemId()][1]);
                 return true;
             });
+            menu.setOnDismissListener(closed -> bar.settle());
             menu.show();
         });
         addTab("later", R.drawable.ic_later, "À regarder plus tard", current, view -> open("/playlist?list=WL"));
+        bar.choose(ink(), current.isEmpty() ? -1 : current.equals("home") ? 0 : current.equals("shorts") ? 1
+            : bar.getChildCount() - (current.equals("menu") ? 2 : 1));
     }
 
     private void addTab(String name, int image, String label, String current, View.OnClickListener action) {
         boolean on = name.equals(current);
-        ImageButton tab = Ui.icon(this, image, label, on ? Color.WHITE : ink(), action);
-        if (on) tab.setBackground(Ui.ripple(Ui.pill(this, Ui.RED, 0)));
+        ImageButton tab = Ui.icon(this, image, label, ink(), action);
         tab.setSelected(on);
         bar.addView(tab, new LinearLayout.LayoutParams(0, LayoutParams.MATCH_PARENT, 1));
     }

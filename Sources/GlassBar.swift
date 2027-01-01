@@ -74,11 +74,20 @@ enum MenuPage: String, CaseIterable, Identifiable {
 }
 
 /// La barre du bas, en verre et sans texte, posée sur la page.
+/// On touche une icône, ou on fait glisser la pastille rouge jusqu'à elle.
 struct GlassBar: View {
     @EnvironmentObject private var store: Store
     @EnvironmentObject private var browser: Browser
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Namespace private var space
+    @Binding var menuOpen: Bool
+    /// Position du doigt pendant le glissement. Revient à rien si le geste est interrompu.
+    @GestureState private var finger: CGFloat?
+    /// La page demandée, le temps qu'elle s'ouvre.
+    @State private var asked: BarTab?
+    @State private var width: CGFloat = 0
+
+    private var tabs: [BarTab] { BarTab.visible(store.options) }
+    private var slot: CGFloat { width / CGFloat(tabs.count) }
 
     private var current: BarTab? {
         if browser.later { return .later }
@@ -92,54 +101,132 @@ struct GlassBar: View {
         }
     }
 
+    /// L'icône sous la pastille.
+    private var shown: BarTab? {
+        if let finger { return tab(at: finger) }
+        return menuOpen ? .menu : asked ?? current
+    }
+
+    private func tab(at x: CGFloat) -> BarTab? {
+        guard slot > 0 else { return nil }
+        return tabs[min(max(Int(x / slot), 0), tabs.count - 1)]
+    }
+
+    /// Bord gauche de la pastille : sous le doigt, ou sous l'icône choisie.
+    private var bubble: CGFloat {
+        if let finger { return min(max(finger - slot / 2, 0), width - slot) }
+        return slot * CGFloat(shown.flatMap { tabs.firstIndex(of: $0) } ?? 0)
+    }
+
     var body: some View {
+        VStack(spacing: 12) {
+            if menuOpen { menu }
+            bar
+        }
+        .animation(reduceMotion ? nil : .spring(response: 0.3, dampingFraction: 0.85), value: menuOpen)
+        .onChange(of: current) { _ in asked = nil }
+        .onChange(of: shown) { _ in
+            if finger != nil { UISelectionFeedbackGenerator().selectionChanged() }
+        }
+        .onDisappear { menuOpen = false }
+    }
+
+    private var bar: some View {
         HStack(spacing: 0) {
-            ForEach(BarTab.visible(store.options)) { tab in
-                item(tab)
+            ForEach(tabs) { tab in
+                Button { select(tab) } label: { label(tab) }
                     .buttonStyle(.plain)
                     .accessibilityLabel(tab.name)
                     .accessibilityAddTraits(current == tab ? .isSelected : [])
             }
         }
+        .background(alignment: .leading) {
+            GeometryReader { geo in
+                Capsule()
+                    .fill(Color.accent)
+                    .frame(width: geo.size.width / CGFloat(tabs.count))
+                    .scaleEffect(finger == nil ? 1 : 1.08)
+                    .offset(x: bubble)
+                    .opacity(shown == nil ? 0 : 1)
+                    .onAppear { width = geo.size.width }
+                    .onChange(of: geo.size.width) { width = $0 }
+            }
+        }
+        .contentShape(Capsule())
+        .highPriorityGesture(slide)
+        .animation(reduceMotion ? nil : .interactiveSpring(response: 0.25, dampingFraction: 0.8), value: finger)
+        .animation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.8), value: shown)
         .padding(5)
         .frame(maxWidth: 300)
         .liquidGlass()
         .padding(.horizontal, 22)
-        .animation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.8), value: current)
     }
 
-    @ViewBuilder private func item(_ tab: BarTab) -> some View {
-        if tab == .menu {
-            Menu {
-                ForEach(MenuPage.allCases) { page in
-                    Button { browser.openPage(page.address) } label: { Label(page.name, systemImage: page.icon) }
+    private var slide: some Gesture {
+        DragGesture(minimumDistance: 6)
+            .updating($finger) { value, finger, _ in finger = value.location.x }
+            .onEnded { value in
+                guard let tab = tab(at: value.location.x) else { return }
+                // Reposée au même endroit, la pastille ne fait rien.
+                if tab == .menu { menuOpen = true } else if menuOpen || tab != current { open(tab) }
+            }
+    }
+
+    private var menu: some View {
+        VStack(spacing: 0) {
+            ForEach(MenuPage.allCases) { page in
+                Button {
+                    asked = .menu
+                    menuOpen = false
+                    browser.openPage(page.address)
+                    forgetAsked()
+                } label: {
+                    Label(page.name, systemImage: page.icon)
+                        .font(.body.weight(.medium))
+                        .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
+                        .contentShape(Rectangle())
                 }
-            } label: { label(tab) }
-        } else {
-            Button { select(tab) } label: { label(tab) }
+                .buttonStyle(.plain)
+            }
         }
+        .foregroundColor(.primary)
+        .padding(.horizontal, 20)
+        .padding(.vertical, 8)
+        .frame(width: 250)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .shadow(color: .black.opacity(0.2), radius: 18, y: 8)
+        .transition(.scale(scale: 0.9, anchor: .bottom).combined(with: .opacity))
     }
 
     private func label(_ tab: BarTab) -> some View {
         Image(systemName: tab.icon)
-            .symbolVariant(current == tab ? .fill : .none)
+            .symbolVariant(shown == tab ? .fill : .none)
             .font(.system(size: 23, weight: .medium))
-            .foregroundColor(current == tab ? .white : .primary)
+            .foregroundColor(shown == tab ? .white : .primary)
             .frame(maxWidth: .infinity, minHeight: 50)
-            .background {
-                if current == tab {
-                    Capsule()
-                        .fill(Color.accent)
-                        .matchedGeometryEffect(id: "choix", in: space)
-                }
-            }
             .contentShape(Capsule())
     }
 
     private func select(_ tab: BarTab) {
+        if tab == .menu {
+            menuOpen.toggle()
+            return
+        }
         // Déjà sur la page et en haut : on la rouvre, pour ne jamais rester coincé.
-        if current == tab, tab != .shorts, browser.scrollToTop() { return }
+        if current == tab, !menuOpen, tab != .shorts, browser.scrollToTop() { return }
+        open(tab)
+    }
+
+    private func open(_ tab: BarTab) {
+        menuOpen = false
+        asked = tab
         browser.openPage(tab.address)
+        forgetAsked()
+    }
+
+    /// Si la page ne s'ouvre pas, la pastille revient à sa vraie place.
+    private func forgetAsked() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5) { asked = nil }
     }
 }
 
