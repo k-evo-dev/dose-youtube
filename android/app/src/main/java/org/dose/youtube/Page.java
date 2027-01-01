@@ -72,6 +72,7 @@ final class Page extends WebView {
         setWebViewClient(new WebViewClient() {
             @Override
             public void onPageStarted(WebView view, String url, Bitmap icon) {
+                MainActivity.log("commence " + url);
                 // Très vieux WebView : les filtres arrivent un peu plus tard.
                 if (installed == null && isYouTube(Uri.parse(url))) evaluateJavascript(start, null);
                 listener.onStarted(Page.this, Uri.parse(url));
@@ -91,7 +92,9 @@ final class Page extends WebView {
 
             @Override
             public void onReceivedError(WebView view, WebResourceRequest request, WebResourceError error) {
-                if (request.isForMainFrame()) listener.onFailed(Page.this);
+                if (!request.isForMainFrame()) return;
+                MainActivity.log("erreur " + error.getErrorCode() + " " + error.getDescription());
+                listener.onFailed(Page.this);
             }
 
             @Override
@@ -124,7 +127,10 @@ final class Page extends WebView {
 
     void run(String call) { evaluateJavascript("window.__dose&&window.__dose." + call + ";null", null); }
 
-    void open(String address) { loadUrl(address.startsWith("/") ? HOME + address : address); }
+    void open(String address) {
+        MainActivity.log("ouvre " + address);
+        loadUrl(address.startsWith("/") ? HOME + address : address);
+    }
 
     /** Ne montrer que la vidéo, en haut de la page, ou toute la page. */
     void cut(Rect visible) { setClipBounds(visible); }

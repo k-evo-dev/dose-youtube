@@ -6,7 +6,7 @@ const signal = process.argv[3] === 'signal' ? `doseAndroid.postMessage('{"type":
 const code = signal + `JSON.stringify((() => {
   const p = document.querySelector('#player-container-id'), v = document.querySelector('#movie_player video');
   const r = p && p.getBoundingClientRect();
-  return { adresse: location.pathname, dose: !!window.__dose, pont: !!window.doseAndroid,
+  return { adresse: location.pathname + location.search, dose: !!window.__dose, pont: !!window.doseAndroid,
     config: window.__doseConfig && { last: __doseConfig.last, paused: __doseConfig.paused },
     lecteur: r && [r.left, r.top, r.width, r.height].map(Math.round), fenetre: [innerWidth, innerHeight, devicePixelRatio],
     video: v && { temps: Math.round(v.currentTime), arret: v.paused, pret: v.readyState },

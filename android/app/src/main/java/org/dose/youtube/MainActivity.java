@@ -15,6 +15,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.util.Log;
 import android.util.Patterns;
 import android.view.Gravity;
 import android.view.GestureDetector;
@@ -90,6 +91,8 @@ public class MainActivity extends Activity implements Page.Listener {
     private String path = "/";
     /** Dernière page sans vidéo : on y revient quand la vidéo passe en petit. */
     private String lastList = "/";
+    /** Lien reçu pendant que l'appli était en pause. */
+    private String pending;
     private boolean reel, noVideo, later, covered, signingIn, failed;
     private double speed = 1;
     /** Vidéo commencée avant la limite, qu'on laisse finir. */
@@ -143,6 +146,16 @@ public class MainActivity extends Activity implements Page.Listener {
         refresh();
         clock.removeCallbacks(tick);
         clock.postDelayed(tick, 1000);
+        if (pending != null) {
+            String link = pending;
+            pending = null;
+            open(link);
+        }
+    }
+
+    /** Muet, sauf après « adb shell setprop log.tag.Dose DEBUG ». */
+    static void log(String text) {
+        if (Log.isLoggable("Dose", Log.DEBUG)) Log.d("Dose", text);
     }
 
     @Override
@@ -172,8 +185,8 @@ public class MainActivity extends Activity implements Page.Listener {
             forgetEverything();
             return;
         }
-        String link = linkIn(intent);
-        if (link != null) open(link);
+        pending = linkIn(intent); // ouvert dans onResume : la page est encore en pause ici
+        log("lien reçu : " + pending);
     }
 
     @Override

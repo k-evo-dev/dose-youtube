@@ -2,7 +2,7 @@
 set -e
 APP=org.dose.youtube
 mkdir -p captures
-rate() { echo "ÉCHEC : $1"; adb logcat -d -b crash; exit 1; }
+rate() { echo "ÉCHEC : $1"; adb logcat -d -b crash; adb logcat -d -s Dose; exit 1; }
 photo() { sleep "$2"; adb exec-out screencap -p > "captures/$1.png"; adb shell pidof $APP > /dev/null || rate "l'appli s'est fermée"; }
 etat() {
   adb forward tcp:9222 "localabstract:webview_devtools_remote_$(adb shell pidof $APP | tr -d '\r')" > /dev/null
@@ -19,6 +19,7 @@ touche() {
     console.log((b[0] + b[2]) >> 1, (b[1] + b[3]) >> 1)')
 }
 
+adb shell setprop log.tag.Dose DEBUG
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 adb shell am start -W -n $APP/.MainActivity
 photo 1-accueil 15
@@ -32,8 +33,15 @@ adb shell am start -W -n $APP/.MainActivity
 photo 2-youtube 30
 etat accueil
 voit "À regarder plus tard" "barre du bas"
-adb shell am start -W -a android.intent.action.VIEW -d "https://www.youtube.com/watch?v=aqz-KE-bpKQ" -n $APP/.MainActivity
-photo 3-video 35
+# Plusieurs liens de suite : chacun doit ouvrir sa vidéo.
+for video in jNQXAC9IVRw dQw4w9WgXcQ aqz-KE-bpKQ; do
+  ecran
+  adb shell am start -W -a android.intent.action.VIEW -d "https://www.youtube.com/watch?v=$video" -n $APP/.MainActivity > /dev/null
+  sleep 15
+  etat "lien $video" | tee captures/lien.txt
+  grep -q "v=$video" captures/lien.txt || rate "le lien $video ne s'ouvre pas"
+done
+photo 3-video 10
 etat video signal
 photo 4-petit-lecteur 15
 etat petit
