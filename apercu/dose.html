@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="fr">
+<meta charset="utf-8">
+<title>Dose YouTube : maquettes</title>
+<!-- Maquettes, pas des captures. Chaînes et vidéos inventées. Photos : picsum.photos (Unsplash).
+     ?vue=youtube (par défaut), reglages, limites ou icone -->
+<style>
+  * { box-sizing: border-box; margin: 0 }
+  :root { --ink: #0F0F0F; --lilac: #C4C4C4; --pale: #F2F2F2; --shell: #E6002E }
+  body { background: #DADADA; color: var(--ink); font-family: "Segoe UI", system-ui, sans-serif }
+  main { display: flex; flex-wrap: wrap; gap: 44px; padding: 44px; justify-content: center }
+  figure { width: 390px } figcaption { padding: 18px 4px 0; font-size: 20px }
+  .phone { position: relative; height: 844px; border-radius: 52px; overflow: hidden; outline: 9px solid #2B2B2B;
+           background: var(--bg); color: var(--fg); display: flex; flex-direction: column;
+           --bg: #fff; --fg: #111; --soft: #737373; --rule: #E4E4E4; --field: #EFEFEF }
+  .dark { --bg: #000; --fg: #F5F5F5; --soft: #A8A8A8; --rule: #262626; --field: #262626 }
+  .custom { --bg: #FFF1DC; --fg: #43210F; --soft: #85614B; --rule: #EBD5B5; --field: #F8E1BF }
+  .ink { --bg: var(--ink); --fg: #fff } .set { --bg: var(--pale); --fg: var(--ink); --soft: #666; --rule: #E2E2E2 }
+  .grey .photo { filter: grayscale(1) }
+  .status { flex: none; height: 50px; padding: 16px 32px 0 38px; font-weight: 600; font-size: 16px; display: flex; justify-content: space-between; align-items: center }
+  .battery { width: 25px; height: 12px; border-radius: 4px; background: currentColor }
+  img { display: block; object-fit: cover } .round { border-radius: 50%; flex: none }
+  svg.i { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; flex: none }
+  .trail { flex: none; height: 46px; display: flex; align-items: center; gap: 14px; padding: 0 16px; font-size: 15px; font-weight: 600 }
+  .track { position: relative; flex: 1; height: 4px; border-radius: 2px; background: var(--rule) }
+  .track i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 2px; background: var(--lilac) }
+  .track svg { position: absolute; bottom: 1px; width: 40px; margin-left: -24px }
+  .head { flex: none; display: flex; align-items: center; gap: 20px; padding: 6px 16px 10px }
+  .head em { font: 26px "Segoe Script", cursive; flex: 1 }
+  .stories { flex: none; display: flex; gap: 14px; padding: 4px 16px 12px; border-bottom: 1px solid var(--rule); font-size: 12px; text-align: center; overflow: hidden }
+  .stories img { width: 64px; height: 64px; padding: 3px; border: 2px solid #D6336C; margin-bottom: 4px }
+  .by { flex: none; display: flex; align-items: center; gap: 10px; padding: 10px 16px; font-size: 14px } .by b { font-weight: 600 }
+  .acts { flex: none; display: flex; gap: 16px; padding: 11px 16px 7px } .acts :last-child { margin-left: auto }
+  .cap { padding: 0 16px; font-size: 14px; line-height: 1.45 } .cap span { color: var(--soft) }
+  .tabs { position: absolute; bottom: 0; left: 0; right: 0; height: 74px; padding: 13px 40px; display: flex; justify-content: space-between; align-items: start; background: var(--bg); border-top: 1px solid var(--rule) }
+  .chat { flex: 1; padding: 14px; display: flex; flex-direction: column; gap: 8px; font-size: 15px }
+  .chat p { max-width: 74%; padding: 10px 15px; border-radius: 20px; background: var(--field); align-self: start }
+  .chat .me { align-self: end; background: #E6002E; color: #fff }
+  .reel { position: relative; width: 205px; border-radius: 18px; overflow: hidden; color: #fff }
+  .reel svg { position: absolute; top: 12px; right: 12px } .reel span { position: absolute; left: 12px; bottom: 10px; font-size: 13px; font-weight: 600 }
+  .write { margin: 0 14px 30px; padding: 12px 18px; border-radius: 24px; background: var(--field); color: var(--soft); font-size: 15px }
+  .full { position: absolute; inset: 0; color: #fff; text-shadow: 0 1px 4px #0009 } .full > img { position: absolute; width: 100%; height: 100% }
+  .full::before { content: ""; position: absolute; z-index: 1; inset: 0 0 auto; height: 110px; background: linear-gradient(#000A, #0000) }
+  .full > div { position: absolute; left: 20px }
+  .sheet { position: absolute; left: 0; right: 0; bottom: 0; background: var(--ink); color: #fff; padding: 18px 22px 34px; display: flex; align-items: center; justify-content: space-between; font-size: 16px }
+  .btn { border-radius: 25px; min-height: 50px; padding: 0 24px; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 17px; background: var(--shell); color: #fff }
+  .btn.alt { background: none; border: 2px solid var(--lilac); color: #fff }
+  .title { padding: 12px 22px 14px; font-size: 30px; font-weight: 700 }
+  h3 { font-size: 15px; font-weight: 600; color: var(--soft); padding: 18px 22px 7px }
+  .group { background: #fff }
+  .opt { display: flex; align-items: center; justify-content: space-between; min-height: 50px; margin-left: 22px; padding: 6px 22px 6px 0; font-size: 17px; border-top: 1px solid var(--rule) }
+  .opt:first-child { border: 0 } .opt small { display: block; font-size: 13px; color: var(--soft) } .opt > span { color: var(--soft) }
+  .sw { width: 50px; height: 30px; border-radius: 15px; background: #C9C9C9; padding: 3px; flex: none } .sw::after { content: ""; display: block; width: 24px; height: 24px; border-radius: 50%; background: #fff }
+  .sw.on { background: #E6002E } .sw.on::after { margin-left: 20px }
+  .seg { display: flex; margin: 0 22px; background: #DEDEDE; border-radius: 14px; padding: 4px; font-size: 16px; font-weight: 600 }
+  .seg div { flex: 1; text-align: center; padding: 10px 0; border-radius: 11px } .seg .on { background: var(--ink); color: #fff }
+  .dots { display: flex; gap: 10px } .dots i { width: 30px; height: 30px; border-radius: 50%; border: 1px solid #0002 } .dots .on { outline: 3px solid #E6002E; outline-offset: 2px }
+  .stop { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 14px; padding: 0 26px 30px }
+  .stop > svg { margin-bottom: 18px } .stop h2 { font-size: 32px; line-height: 1.15 } .stop p { font-size: 17px; line-height: 1.45; color: #C4C4C4; margin-bottom: 14px }
+  .plot { padding: 0 22px } .plot strong { font-size: 30px } .plot p { font-size: 15px; color: var(--soft); margin-bottom: 6px }
+  .yt { flex: none; display: flex; align-items: center; gap: 22px; padding: 6px 16px 12px; font-size: 21px; font-weight: 700; letter-spacing: -.8px } .yt b { flex: 1 }
+  .logo { width: 30px; height: 21px; border-radius: 6px; background: #F03; margin-right: -15px; display: grid; place-items: center } .logo::after { content: ""; border: 5px solid transparent; border-left: 8px solid #fff; margin-left: 5px }
+  .vid { flex: none; position: relative } .vid > span { position: absolute; right: 10px; top: 190px; background: #000B; color: #fff; font-size: 13px; font-weight: 600; padding: 2px 6px; border-radius: 5px }
+  .vid div { display: flex; gap: 12px; padding: 11px 16px 20px; font-size: 16px; line-height: 1.3 } .vid small { display: block; font-size: 13px; color: var(--soft); margin-top: 4px }
+  .glass { position: absolute; left: 50%; width: 300px; translate: -50%; bottom: 24px; z-index: 3; display: flex; padding: 5px; border-radius: 40px; color: var(--fg);
+    background: color-mix(in srgb, var(--bg) 38%, transparent); backdrop-filter: blur(9px) saturate(1.9) brightness(1.06);
+    box-shadow: 0 10px 34px #0004, inset 0 0 0 1px #fff5, inset 1px 2px 2px #fffb, inset -1px -2px 3px #fff6 }
+  .dark .glass { box-shadow: 0 10px 34px #0008, inset 0 0 0 1px #fff2, inset 1px 2px 2px #fff6, inset -1px -2px 3px #fff3 }
+  .glass div { flex: 1; height: 50px; border-radius: 30px; display: grid; place-content: center; justify-items: center; gap: 2px; font-size: 11.5px; font-weight: 600 }
+  .glass .on { color: #fff; background: #E6002E }
+  .play { flex: none; position: relative; height: 219px; color: #fff } .play::after { content: ""; position: absolute; inset: 0; background: #0005 } .play > :not(img) { z-index: 1; position: absolute }
+  .tools { left: 10px; top: 8px; display: flex; gap: 6px } .tools span { height: 40px; min-width: 40px; padding: 0 9px; border-radius: 20px; background: #0008; display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 13px; font-weight: 600 } .tools .on { background: #E6002E } .tools svg { width: 22px }
+  .time { left: 28px; bottom: 38px; padding: 4px 9px; border-radius: 14px; background: #0006; font-size: 14px; font-weight: 600 } .line { left: 30px; right: 30px; bottom: 20px; height: 4px; background: #8d8d8d } .line i { position: absolute; top: 0; bottom: 0 }
+  .pop { position: absolute; z-index: 3; left: 50%; translate: -50%; bottom: 100px; width: 250px; border-radius: 26px; padding: 8px 20px; color: var(--fg); background: color-mix(in srgb, var(--bg) 62%, transparent); backdrop-filter: blur(16px) saturate(1.8); box-shadow: 0 10px 34px #0005, inset 0 0 0 1px #fff3 } .pop div { display: flex; gap: 14px; align-items: center; height: 44px; font-size: 16px }
+</style>
+<main></main>
+<script>
+const pic = (id, w, h = w, cls = "") => `<img class="photo ${cls}" alt="" width="${w}" height="${h}" src="https://picsum.photos/id/${id}/${w * 2}/${h * 2}">`;
+const face = (id, w) => pic(id, w, w, "round");
+const ic = d => `<svg class="i" viewBox="0 0 24 24"><path d="${d}"/></svg>`;
+const I = {
+  heart: ic("M12 20.5S3.5 15.5 3.5 9.3A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8.500 2.300C20.500 15.500 12 20.500 12 20.500z"),
+  talk: ic("M20.500 20.500l-1.300-4.400a8.500 8.500 0 1 0-3.100 3.100z"), send: ic("M21 3L10 14M21 3l-7 18-4-7-7-4z"),
+  save: ic("M6 3h12v18l-6-6-6 6z"), home: ic("M4 10l8-7 8 7v11h-5v-6H9v6H4z"), plus: ic("M12 5v14M5 12h14"),
+  find: ic("M10.500 4a6.500 6.500 0 1 0 0 13a6.500 6.500 0 1 0 0-13M15.500 15.500L21 21"), subs: ic("M4 4h6.500v6.500H4zM13.500 4H20v6.500h-6.500zM4 13.500h6.500V20H4zM13.500 13.500H20V20h-6.500z"), clock: ic("M12 3.500a8.500 8.500 0 1 0 0 17a8.500 8.500 0 1 0 0-17M12 7.500V12l3 2"),
+  back: ic("M15 5L8 12l7 7"), play: ic("M8 5l11 7-11 7z"), check: ic("M5 12.500l4.500 4.500L19 7.500"),
+  gear: ic("M4 7h9M17 7h3M4 17h3M11 17h9M13 7a2 2 0 1 0 4 0a2 2 0 1 0-4 0M7 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0")
+};
+const D = "M0 0H46A50 50 0 0 1 46 100H0z";
+const dose = (pct, w) => `<svg viewBox="0 0 96 100" style="width:${w}px;flex:none"><clipPath id="d"><path d="${D}"/></clipPath>
+  <g clip-path="url(#d)"><path fill="#4A4A4A" d="M0 0h96v100H0z"/><path fill="#E6002E" d="M0 ${100 - pct}h96v100H0z"/></g></svg>`;
+const snail = () => dose(0, 84), sleeper = dose(30, 84);
+const trail = (pct, left) => `<div class="trail">${dose(100 - pct, 22)}<span style="flex:1">${left}</span>${I.gear}${face(237, 30)}</div>`;
+const glass = on => `<div class="glass">${[[I.home, "Accueil"], [I.subs, "Abonnements"], [I.clock, "À regarder"]].map(([i, n], k) => `<div ${k === on ? 'class="on"' : ""}>${i}</div>`).join("")}</div>`;
+const vid = ([p, f, t, c, d]) => `<div class="vid">${pic(p, 390, 220)}<span>${d}</span><div>${face(f, 38)}<p>${t}<small>${c}</small></p></div></div>`;
+const head = `<div class="yt"><i class="logo"></i><b>YouTube</b>${I.find}</div>`;
+const feed = (pct, left, list, on = 0, title = "") => trail(pct, left) + head + title + list.map(vid).join("") + glass(on);
+const opt = (t, r = "", s = "") => `<div class="opt"><div>${t}${s && `<small>${s}</small>`}</div>${r}</div>`;
+const on = '<div class="sw on"></div>', off = '<div class="sw"></div>', val = v => `<span>${v}</span>`;
+function bars(data, limit, max, unit) { // une seule série : une couleur, une ligne de limite
+  const H = 150, y = v => 12 + H - v / max * H, top = Math.max(...data);
+  return `<svg width="346" height="196" viewBox="0 0 346 196" style="font:13px Segoe UI;fill:#6A5A80">
+    <path d="M0 162H346" stroke="#C9C9C9"/>${data.map((v, i) => { const x = 8 + i * 42, t = y(v);
+      return `<path fill="#E6002E" d="M${x} 162V${t + 4}q0-4 4-4h16q4 0 4 4V162z"/><text x="${x + 12}" y="182" text-anchor="middle">${"LMMJVSD"[i]}</text>
+      ${v === top ? `<text x="${x + 12}" y="${t + 18}" text-anchor="middle" style="fill:#fff;font-weight:600">${v}</text>` : ""}`; }).join("")}
+    <path d="M0 ${y(limit)}H300" stroke="#2A1A3E" stroke-width="1.500" stroke-dasharray="4 4"/><text x="304" y="${y(limit) - 3}"><tspan x="304">limite</tspan><tspan x="304" dy="15">${limit}${unit}</tspan></text></svg>`;
+}
+function phone(time, cls, html, caption) {
+  const f = document.createElement("figure");
+  f.innerHTML = `<div class="phone ${cls}"><div class="status" style="z-index:2${caption.startsWith("Un seul") ? ";color:#fff" : ""}">${time}<div class="battery"></div></div>${html}</div><figcaption>${caption}</figcaption>`;
+  document.querySelector("main").append(f);
+}
+const view = new URLSearchParams(location.search).get("vue") || "youtube";
+if (view === "icone") {
+  document.body.innerHTML = `<svg viewBox="0 0 1024 1024" style="display:block;width:100vw;height:100vh">
+    <path fill="#0F0F0F" d="M0 0h1024v1024H0z"/>
+    <path fill="#FF0033" d="M282 262H600C770 262 862 372 862 512S770 762 600 762H282C202 762 162 722 162 642V382C162 302 202 262 282 262z"/>
+    <path fill="#fff" d="M424 396L640 512 424 628z" stroke="#fff" stroke-width="20" stroke-linejoin="round"/></svg>`;
+} else if (view === "youtube") {
+  const a = [1015, 824, "Trois jours à pied dans la vallée", "Tom marche • 48 k vues • il y a 2 jours", "18:42"], b = [1039, 250, "La cascade que personne ne connaît", "Noé Photo • 12 k vues • il y a 5 heures", "9:07"],
+    c = [429, 152, "Confiture de framboises, la recette simple", "Chez Maya • 210 k vues • il y a 1 an", "6:30"], d = [164, 1074, "Comment je filme la nuit", "Lina R. • 31 k vues • il y a 3 semaines", "14:55"], e = [1043, 237, "Une ville sans voitures", "Plan large • 96 k vues • il y a 1 mois", "22:10"];
+  phone("12:40", "", feed(27, "22 min", [a, b, c]), "Accueil : tes suggestions, sans Shorts");
+  phone("21:15", "dark", feed(60, "12 min", [d, e, a], 2, '<div class="title" style="padding:4px 16px 14px;font-size:24px">À regarder plus tard</div>'), "À regarder plus tard, en sombre");
+  const rows = [["Abonnements", "M9 4.500a3.500 3.500 0 1 0 0 7a3.500 3.500 0 1 0 0-7M2.500 20c0-3.600 2.900-5.500 6.500-5.500s6.500 1.900 6.500 5.500M15.500 4.800a3.400 3.400 0 0 1 0 6.400M18 14.900c2.200.7 3.500 2.400 3.500 5.100"], ["Historique", "M4 12a8 8 0 1 0 2.500-5.800L4 8.500M4 4v4.500h4.500M12 8v4l3 2"], ["Vidéos J’aime", "M7 10.500V20H4v-9.500zM7 11l4-7.500c1.500 0 2.300 1 2 2.500L12.400 9.500H19c1 0 1.700 1 1.400 2l-2 7c-.2.900-1 1.500-1.900 1.500H7"], ["Playlists", "M4 6h16M4 12h16M4 18h16"]];
+  const glassNow = trail(80, "6 min").replace('<span style="flex:1">6 min</span>', '<span>6 min</span><svg class="i" style="width:20px;color:#E6002E;flex:1 1 0;max-width:20px" viewBox="0 0 24 24"><path d="M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9"/></svg><span style="flex:1"></span>');
+  phone("18:05", "dark", glassNow + head + `<div class="play">${pic(1036, 390, 219)}<div class="tools"><span class="on">${ic("M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3")}</span><span class="on">${ic("M5 19.500a9.500 9.500 0 1 1 14 0M12 4.600v1.600M4.200 9.600l1.400.7M19.800 9.600l-1.400.7M12 14L10 8.300")}x1.25</span><span class="on">MAX</span></div>
+    <div class="time">21:41 <span style="opacity:.75">/ 43:46 &nbsp;-22:05</span></div><div class="line"><i style="left:0;width:49.500%;background:#8c1a2b"></i><i style="left:22%;width:5%;background:#f03"></i><i style="left:68%;width:7%;background:#f03"></i><i style="left:49.500%;width:14px;height:14px;top:-5px;margin-left:-7px;border-radius:50%;background:#fff"></i></div></div>
+    <div class="title" style="padding:16px 16px 4px;font-size:19px">Un hiver dans un refuge</div><div class="cap" style="padding-bottom:18px"><span>Plan large • 96 k vues • il y a 1 mois</span></div>` + [d, b].map(vid).join("") + `<div class="pop">${rows.map(([n, p]) => `<div>${ic(p)}${n}</div>`).join("")}</div>` + glass(1), "Lecteur, sablier et menu ouvert");
+} else if (view === "reglages") {
+  phone("9:41", "set", `<div class="title">Réglages</div><div class="seg"><div>Léger</div><div class="on">Équilibré</div><div>Strict</div></div>
+    <h3>Shorts</h3><div class="group">${opt("Tout bloquer", I.check)}${opt("Un seul à la fois")}${opt("Ne rien bloquer")}</div>
+    <h3>Limites par jour</h3><div class="group">${opt("Temps", val("30 min"))}${opt("Vidéos", val("10"))}${opt("Rallonge de 5 minutes, une fois par jour", on)}${opt("Finir la vidéo en cours", on)}${opt("Prévenir si trop longue", on)}</div>
+    <h3>Nuit</h3><div class="group">${opt("Bloquer la nuit", on)}${opt("De", val("22:30"))}${opt("À", val("07:00"))}</div>`, "Réglages, en haut");
+  phone("9:41", "set", `<h3>Accueil et vidéos</h3><div class="group">${opt("Masquer les pubs", on)}${opt("Masquer les suggestions", off)}${opt("Masquer les commentaires", on)}${opt("Sauter les passages sponsorisés", on)}</div><h3>Masquer des vidéos</h3><div class="group">${opt("Mots à masquer", val("3"))}${opt("Chaînes à masquer", val("1"))}</div>
+    <h3>Apparence</h3><div class="group"><div style="padding:12px 0"><div class="seg"><div>Clair</div><div>Sombre</div><div class="on">Couleur</div></div></div>
+    ${opt(`<div class="dots">${["#FFF1DC", "#E3F1E6", "#E2ECF9", "#F9E3EA", "#22303A"].map((c, i) => `<i ${i ? "" : 'class="on"'} style="background:${c}"></i>`).join("")}</div>`)}
+    ${opt("Autre couleur", '<div class="dots"><i style="background:conic-gradient(red,yellow,lime,cyan,blue,magenta,red)"></i></div>')}${opt("Images en noir et blanc", val("Le soir"))}</div>
+    <h3>Suivi</h3><div class="group">${opt("Temps restant en haut de l’écran", on)}${opt("Bilan de la semaine", val("Voir"))}</div>
+    <div class="group" style="margin-top:18px">${opt("Ouvrir Dose à la place de YouTube", val("Voir"))}${opt('<span style="color:#C4243B">Effacer mes données YouTube</span>')}</div>`, "Réglages, en bas");
+  phone("12:52", "custom", feed(60, "12 min", [[429, 152, "Confiture de framboises, la recette simple", "Chez Maya • 210 k vues • il y a 1 an", "6:30"], [1039, 250, "La cascade que personne ne connaît", "Noé Photo • 12 k vues", "9:07"], [1015, 824, "Trois jours à pied", "Tom marche", "18:42"]]), "Couleurs personnalisées");
+}
+</script>
+</html>

@@ -1,0 +1,38 @@
+name: DoseYouTube
+options:
+  bundleIdPrefix: org.dose
+  developmentLanguage: fr
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  DoseYouTube:
+    type: application
+    platform: iOS
+    sources:
+      - Sources
+      - path: Web/dose.js
+        buildPhase: resources
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: Dose YT
+        CFBundleShortVersionString: "1.0"
+        CFBundleLocalizations: [fr]
+        UILaunchScreen:
+          UIColorName: Fond
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        NSCameraUsageDescription: Pour envoyer une image ou une vidéo sur YouTube.
+        NSMicrophoneUsageDescription: Pour la recherche vocale de YouTube.
+        NSPhotoLibraryAddUsageDescription: Pour enregistrer une image depuis YouTube.
+        CFBundleURLTypes:
+          - CFBundleURLName: org.dose.youtube
+            CFBundleURLSchemes: [doseyt]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.dose.youtube
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_VERSION: "5.0"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon

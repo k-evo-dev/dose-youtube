@@ -1,0 +1,72 @@
+# Dose YouTube
+
+YouTube sur iPhone, avec tes limites. Gratuit et open source (licence MIT).
+Le site officiel de YouTube s'ouvre dans l'appli, qui applique tes réglages.
+Dose n'est pas liée à YouTube ni à Google.
+
+![Aperçu](apercu/dose-youtube.png)
+![Réglages](apercu/dose-reglages.png)
+
+Ces images sont des maquettes (`apercu/dose.html`), avec des chaînes inventées.
+Photos : picsum.photos (Unsplash).
+
+## Options
+
+- Shorts : tout bloquer, un seul à la fois, ou ne rien bloquer.
+- Limite de temps et de vidéos par jour. Une vidéo compte après 3 secondes de lecture.
+- Rallonge de 5 minutes, une fois par jour. Blocage de nuit.
+- La vidéo en cours peut se finir quand le temps est écoulé. Un sablier prévient si elle est trop longue.
+- Pubs enlevées, dans les listes et dans les vidéos. Passages sponsorisés sautés (SponsorBlock).
+- Commentaires masqués, vidéos masquées selon tes mots ou tes chaînes.
+- Suggestions gardées, ou masquées si tu veux.
+- Dans le lecteur : enchaîner ou boucle, vitesse de x1 à x3, qualité au choix (MAX = 1440p), temps restant.
+- Thème clair, sombre ou couleur au choix, images en noir et blanc.
+- Temps restant à l'écran et bilan de la semaine, gardés sur le téléphone.
+
+En bas : Accueil, menu (abonnements, historique, J’aime, playlists), À regarder plus tard. Le profil s'ouvre avec ta photo, en haut.
+La barre est en Liquid Glass à partir d'iOS 26, en verre dépoli avant (iOS 16 minimum).
+
+## Construire et installer
+
+1. Mets ce dossier dans un dépôt GitHub **public**, avec le dossier caché `.github`.
+2. Onglet **Actions** : attends la fin de « Construire Dose YouTube », puis télécharge `DoseYouTube-iPhone`.
+3. Installe `DoseYouTube.ipa` avec Sideloadly ou AltStore et un compte Apple gratuit.
+   Limite d'Apple : l'appli doit être **rafraîchie tous les 7 jours**.
+
+Liens reconnus : `doseyt://youtube`, `doseyt://later`, `doseyt://open?u=` suivi d'un lien YouTube encodé.
+
+## Limites connues
+
+- YouTube peut changer son site à tout moment et faire revenir des pubs, ou refuser la lecture sans elles.
+- Les passages sponsorisés sont signalés par des bénévoles : une vidéo récente peut ne pas en avoir.
+  Dose n'envoie à SponsorBlock que le début d'une empreinte de la vidéo, jamais son adresse.
+- Google peut refuser la connexion dans une appli comme celle-ci. Sans connexion : pas d'abonnements,
+  de suggestions personnelles ni de playlist À regarder plus tard.
+- Pas de notifications, de lecture en arrière-plan ni de fenêtre flottante.
+- Les limites ne comptent que le temps passé dans Dose.
+
+## Essayer les filtres
+
+`node Web/test.js`
+
+Passages sponsorisés : données de [SponsorBlock](https://sponsor.ajay.app), licence CC BY-NC-SA 4.0.
+
+## Licence MIT
+
+Copyright (c) 2027 les contributeurs de Dose
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this
+software and associated documentation files (the "Software"), to deal in the Software
+without restriction, including without limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons
+to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or
+substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED,
+INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
+PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE
+FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.

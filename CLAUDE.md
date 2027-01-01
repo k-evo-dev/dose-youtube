@@ -1,0 +1,24 @@
+# Passation du projet Dose YouTube (1er janvier 2027)
+
+Répondre en français, simplement. Version YouTube de Dose Instagram (dossier voisin `Calme`, même style, même code de base).
+
+## Décisions de l'utilisateur
+- Mêmes options que Dose Instagram. Suggestions de YouTube gardées par défaut.
+- Pas de bouton Créer. « À regarder plus tard » remplace Profil dans la barre du bas.
+- Profil : en touchant sa photo, en haut. Barre du bas en Liquid Glass, icônes seules, sans texte.
+- Barre : maison, menu (abonnements, historique, J'aime, playlists), horloge.
+- Lecteur : boucle à la Spotify, compteur de vitesse, menu de qualité sur une ligne (480p, 720p, 1080p, MAX = 1440p), temps restant. Barre : vu rouge foncé, pas vu gris, sponsor rouge vif.
+- Un sponsor est sauté seulement si la lecture arrive dessus, pas si on touche l'intérieur sur la barre.
+- Couleurs : rouge et noir. Logo très proche de celui de YouTube (écran rouge en forme de D, triangle blanc, fond noir).
+
+## Code
+- `Web/dose.js` : filtres injectés dans m.youtube.com. Les balises à corriger si YouTube change sont en haut.
+- `Sources/GlassBar.swift` : barre du bas. Le reste suit Dose Instagram ; `reels` désigne ici les Shorts.
+- « Messages toujours ouverts » n'existe pas ici : YouTube n'a pas de messages.
+
+## État
+- Pour tester la lecture sans fenêtre, se présenter en Android : en mode iPhone, Edge se bloque dès qu'on avance, même sans dose.js.
+- Filtres et lecteur essayés sur le vrai site (Edge, **sans compte connecté**) : Shorts, glissement, suggestions, comptage, limite, pubs, sponsors, vitesse, qualité, boucle.
+- Jamais essayés : connexion Google, photo de profil, playlist À regarder plus tard, plein écran iPhone.
+- Le code Swift n'a **jamais été compilé** (impossible sur Windows).
+- Dépôt public : https://github.com/k-evo-dev/dose-youtube. Jamais de signature Claude dans les commits.

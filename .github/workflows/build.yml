@@ -1,0 +1,63 @@
+name: Construire Dose YouTube
+on:
+  push:
+  workflow_dispatch:
+
+# Un nouvel envoi remplace la fabrication précédente.
+concurrency:
+  group: dose-youtube
+  cancel-in-progress: true
+
+jobs:
+  iphone:
+    # macOS 26 : son Xcode connaît Liquid Glass. Les Mac Intel sont moins demandés.
+    runs-on: macos-26-intel
+    steps:
+      - uses: actions/checkout@v4
+      - run: node Web/test.js
+      - run: brew install xcodegen
+      - run: xcodegen generate
+      - run: >
+          xcodebuild -project DoseYouTube.xcodeproj -scheme DoseYouTube -configuration Release
+          -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+      - run: |
+          mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/DoseYouTube.app Payload/
+          zip -r DoseYouTube.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DoseYouTube-iPhone
+          path: DoseYouTube.ipa
+
+  # Ouvre l'appli sur un iPhone virtuel et prend des captures d'écran.
+  essai:
+    runs-on: macos-26-intel
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install xcodegen
+      - run: xcodegen generate
+      - run: >
+          xcodebuild -project DoseYouTube.xcodeproj -scheme DoseYouTube -configuration Debug
+          -sdk iphonesimulator -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+      - name: Ouvrir l'appli
+        timeout-minutes: 25
+        run: |
+          mkdir captures
+          ID=$(xcrun simctl list devices available | grep -E "iPhone" | head -1 | grep -oE "[0-9A-F-]{36}")
+          xcrun simctl bootstatus "$ID" -b
+          xcrun simctl install "$ID" build/Build/Products/Debug-iphonesimulator/DoseYouTube.app
+          photo() { sleep "$2"; xcrun simctl io "$ID" screenshot "captures/$1.png"; }
+          ouverte() { xcrun simctl spawn "$ID" launchctl list | grep org.dose.youtube; }
+          xcrun simctl launch "$ID" org.dose.youtube
+          photo 1-accueil 20
+          ouverte
+          xcrun simctl terminate "$ID" org.dose.youtube
+          xcrun simctl spawn "$ID" defaults write org.dose.youtube welcomed -bool true
+          xcrun simctl launch "$ID" org.dose.youtube
+          photo 2-youtube 60
+          ouverte
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: captures
+          path: captures
