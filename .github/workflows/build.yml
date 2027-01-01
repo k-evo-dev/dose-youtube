@@ -18,7 +18,8 @@ jobs:
       - uses: actions/checkout@v4
       - run: node Web/test.js
       - run: brew install xcodegen
-      - run: sed -i '' 's/CFBundleShortVersionString: "1.0"/CFBundleShortVersionString: "1.${{ github.run_number }}"/' project.yml
+      - run: |
+          sed -i '' 's/CFBundleShortVersionString: "1.0"/CFBundleShortVersionString: "1.${{ github.run_number }}"/' project.yml
       - run: xcodegen generate
       - run: >
           xcodebuild -project DoseYouTube.xcodeproj -scheme DoseYouTube -configuration Release
