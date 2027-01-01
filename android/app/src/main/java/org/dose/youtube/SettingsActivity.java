@@ -156,11 +156,19 @@ public class SettingsActivity extends Activity {
                 startActivity(new Intent(this, MainActivity.class).putExtra(MainActivity.FORGET, true));
                 finish();
             }).show());
-        note("Dose n’est pas liée à YouTube ni à Google. Tes réglages et ton bilan restent sur ton téléphone.");
+        note("Dose n’est pas liée à YouTube ni à Google. Tes réglages et ton bilan restent sur ton téléphone.\n\nVersion " + version());
 
         scroll.removeAllViews();
         scroll.addView(list);
         scroll.post(() -> scroll.scrollTo(0, y));
+    }
+
+    private String version() {
+        try {
+            return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (android.content.pm.PackageManager.NameNotFoundException e) {
+            return "?";
+        }
     }
 
     // --- Lignes ---

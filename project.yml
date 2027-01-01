@@ -16,7 +16,7 @@ targets:
       path: Info.plist
       properties:
         CFBundleDisplayName: Dose YT
-        CFBundleShortVersionString: "1.0"
+        CFBundleShortVersionString: "1.0" # remplacé par le numéro de fabrication sur GitHub
         CFBundleLocalizations: [fr]
         UILaunchScreen:
           UIColorName: Fond

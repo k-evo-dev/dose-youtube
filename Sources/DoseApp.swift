@@ -203,8 +203,22 @@ struct TopBar: View {
     let tooLong: Bool
     let openSettings: () -> Void
 
+    private var atHome: Bool {
+        !browser.signingIn && browser.path == (store.options.hideSuggestions ? "/feed/subscriptions" : "/")
+    }
+
     var body: some View {
         HStack(spacing: 4) {
+            if !atHome {
+                Button { browser.back() } label: {
+                    Image(systemName: "chevron.left")
+                        .font(.footnote.weight(.bold))
+                        .frame(width: 34, height: 36)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel("Retour")
+                .padding(.leading, -12)
+            }
             if store.options.showRemaining, let left = store.remaining {
                 DoseLevel(level: Double(left) / Double(store.options.minutes * 60))
                     .frame(width: 18, height: 20)
@@ -241,7 +255,7 @@ struct TopBar: View {
                 } placeholder: {
                     Image(systemName: "person.crop.circle").resizable().scaledToFit()
                 }
-                .frame(width: 22, height: 22)
+                .frame(width: 20, height: 20)
                 .clipShape(Circle())
                 .frame(width: 40, height: 36)
                 .contentShape(Rectangle())

@@ -628,15 +628,11 @@
   // --- Suivi de la page : YouTube change d'adresse sans recharger ---
 
   // Un menu ou les commentaires occupent le bas de l'écran : la barre de l'appli doit s'effacer.
-  function bottomTaken(short) {
+  function bottomTaken() {
     var node = document.elementFromPoint(innerWidth / 2, innerHeight - 40);
     if (!node) return false;
-    if (node.closest("bottom-sheet-container,panel-container,ytm-engagement-panel")) return true;
-    if (short) return false;
-    for (; node && node !== document.body; node = node.parentElement) {
-      if (getComputedStyle(node).position === "fixed") return true;
-    }
-    return false;
+    // Seulement de vrais panneaux : sur une page ordinaire, la barre reste toujours là.
+    return !!node.closest("bottom-sheet-container,panel-container,ytm-engagement-panel,[role=dialog]");
   }
 
   function sendAvatar() {
@@ -687,7 +683,7 @@
     sendLeft(id);
     var page = {
       type: "page", path: path, address: path + location.search, stopped: stopped(), reel: !!short, later: isLater(path, location.search),
-      covered: bottomTaken(!!short), video: id || "",
+      covered: bottomTaken(), video: id || "",
       ended: !!id && watching.id === id && watching.ended, noVideo: !!id && !config.videosLeft && !isCounted(id)
     };
     var key = JSON.stringify(page);
@@ -696,6 +692,15 @@
       send(page);
     }
   }
+
+  // Une page retrouvée avec « retour » n'est pas relancée : elle doit redire où on est.
+  window.addEventListener("pageshow", function (e) {
+    if (!e.persisted) return;
+    lastPage = "";
+    lastLeft = null;
+    dirty = true;
+    check();
+  });
 
   window.__dose = {
     apply: function (next) {

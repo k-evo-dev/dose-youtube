@@ -189,7 +189,7 @@ struct SettingsView: View {
                     }
                 }
         } footer: {
-            Text("Dose n’est pas liée à YouTube ni à Google. Tes réglages et ton bilan restent sur ton téléphone.")
+            Text("Dose n’est pas liée à YouTube ni à Google. Tes réglages et ton bilan restent sur ton téléphone.\n\nVersion \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?")")
         }
     }
 }

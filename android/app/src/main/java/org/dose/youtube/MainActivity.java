@@ -68,6 +68,7 @@ public class MainActivity extends Activity implements Page.Listener {
     private LinearLayout top;
     private Ui.Level level;
     private TextView minutes;
+    private ImageButton back;
     private ImageButton hourglass;
     private ImageButton avatar;
     private ProgressBar progress;
@@ -241,6 +242,11 @@ public class MainActivity extends Activity implements Page.Listener {
         top = new LinearLayout(this);
         top.setGravity(Gravity.CENTER_VERTICAL);
         top.setPadding(dp(16), 0, dp(6), 0);
+        back = Ui.icon(this, R.drawable.ic_back, "Retour", 0, view -> goBack());
+        back.setTag("encre");
+        back.setPadding(dp(6), dp(10), dp(10), dp(10));
+        back.setScaleType(ImageButton.ScaleType.FIT_CENTER);
+        top.addView(back, new LinearLayout.LayoutParams(dp(34), dp(38)));
         level = new Ui.Level(this, 1);
         top.addView(level, new LinearLayout.LayoutParams(dp(18), dp(20)));
         minutes = Ui.text(this, "", 15, 0, true);
@@ -352,7 +358,7 @@ public class MainActivity extends Activity implements Page.Listener {
         addTab("home", R.drawable.ic_home, "Accueil", current, view -> {
             if (!current.equals("home")) open("/");
             else if (page.getScrollY() > 0) page.evaluateJavascript("scrollTo({top:0,behavior:'smooth'})", null);
-            else page.reload();
+            else open("/");
         });
         if (shorts) addTab("shorts", R.drawable.ic_shorts, "Shorts", current, view -> open("/shorts"));
         addTab("menu", R.drawable.ic_menu, "Abonnements, historique et listes", current, view -> {
@@ -462,6 +468,8 @@ public class MainActivity extends Activity implements Page.Listener {
         }
         if (!now.equals(gate)) showGate(now);
 
+        boolean atHome = !signingIn && path.equals(store.on("hideSuggestions") ? "/feed/subscriptions" : "/");
+        back.setVisibility(atHome ? View.GONE : View.VISIBLE);
         int rest = store.remaining();
         boolean shows = store.on("showRemaining") && rest >= 0;
         level.setVisibility(shows ? View.VISIBLE : View.GONE);
@@ -525,7 +533,8 @@ public class MainActivity extends Activity implements Page.Listener {
     }
 
     private void goBack() {
-        if (page.canGoBack()) page.goBack(); else open("/");
+        // La connexion Google a ses propres étapes : on en sort d'un coup.
+        if (!signingIn && page.canGoBack()) page.goBack(); else open("/");
     }
 
     private void forgetPage(String next) {

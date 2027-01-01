@@ -137,7 +137,9 @@ struct GlassBar: View {
     }
 
     private func select(_ tab: BarTab) {
-        if current == tab, tab != .shorts { browser.scrollToTop() } else { browser.openPage(tab.address) }
+        // Déjà sur la page et en haut : on la rouvre, pour ne jamais rester coincé.
+        if current == tab, tab != .shorts, browser.scrollToTop() { return }
+        browser.openPage(tab.address)
     }
 }
 

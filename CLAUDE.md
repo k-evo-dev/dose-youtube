@@ -13,6 +13,8 @@ Répondre en français, simplement. Version YouTube de Dose Instagram (dossier v
 - Réglages et photo de profil discrets, en haut.
 - Couleurs : rouge et noir. Logo très proche de celui de YouTube (écran rouge en forme de D, triangle blanc, fond noir).
 
+- Toujours une sortie : flèche retour en haut hors de l'accueil, maison qui rouvre l'accueil, barre cachée seulement par un vrai panneau.
+
 ## Code
 - `Web/dose.js` : filtres injectés dans m.youtube.com. Les balises à corriger si YouTube change sont en haut.
 - `Sources/GlassBar.swift` : barre du bas. Le reste suit Dose Instagram ; `reels` désigne ici les Shorts.
@@ -31,3 +33,4 @@ Répondre en français, simplement. Version YouTube de Dose Instagram (dossier v
 - Android : essayé seulement sur l'Android virtuel de GitHub (accueil, liens, petit lecteur, réglages). Jamais sur un vrai téléphone.
 - YouTube refuse de lire les vidéos sur les serveurs de GitHub (« not a bot ») : l'essai envoie lui-même le signal du petit lecteur (`android/etat.js`). Ne pas chercher à contourner.
 - Un envoi sur `main` fabrique tout et publie une Release. La branche `android` ne fabrique que l'APK.
+- Le numéro de version (1.N, N = numéro de fabrication) est dans le nom des fichiers et en bas des réglages : le 1er janvier, un ancien fichier avait été réinstallé par erreur.

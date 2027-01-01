@@ -227,13 +227,17 @@ final class Browser: NSObject, ObservableObject {
     /// La page « Vous » : compte, historique et playlists. Elle propose la connexion si besoin.
     func openProfile() { openPage("/feed/library") }
 
-    func scrollToTop() {
+    /// Remonte la page. Répond non si elle est déjà en haut.
+    func scrollToTop() -> Bool {
         let scroll = view.scrollView
+        guard scroll.contentOffset.y > 20 - scroll.adjustedContentInset.top else { return false }
         scroll.setContentOffset(CGPoint(x: 0, y: -scroll.adjustedContentInset.top), animated: true)
+        return true
     }
 
     func back() {
-        if view.canGoBack { view.goBack() } else { openHome() }
+        // La connexion Google a ses propres étapes : on en sort d'un coup.
+        if !signingIn, view.canGoBack { view.goBack() } else { openHome() }
     }
 
     func reload() {
