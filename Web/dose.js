@@ -214,8 +214,12 @@
     ".ytSpecButtonShapeNextCallToAction.ytSpecButtonShapeNextFilled{background:#e6002e!important;color:#fff!important}" +
     ".ytp-paid-content-overlay-indicator{background:#e6002e!important}" +
     // Enregistrer, à côté des trois points.
-    ".dose-save{all:unset;box-sizing:border-box;flex:none;width:40px;height:48px;display:flex;align-items:center;justify-content:center;" +
+    ".dose-save{all:unset;box-sizing:border-box;flex:none;width:34px;height:48px;display:flex;align-items:center;justify-content:center;" +
       "color:var(--dose-ink);cursor:pointer;-webkit-tap-highlight-color:transparent}" +
+    // La place des 3 points est réservée, même avant leur chargement.
+    ".dose-save+*{flex:none;min-width:40px}" +
+    "yt-lockup-metadata-view-model .dose-save{margin:-4px 0 0 auto}" +
+    "yt-lockup-metadata-view-model .dose-save+*{position:static!important;margin:0!important}" +
     ".dose-save svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}" +
     ".dose-save[data-on]{color:#e6002e}.dose-save[data-on] svg{fill:currentColor}" +
     "html[data-dose-quiet] bottom-sheet-container{opacity:0!important;pointer-events:none!important}" +
@@ -377,7 +381,7 @@
   var SAVE = ["M6 4h12v16l-6-4.500L6 20z"];
   function addSave(item) {
     if (isLater(location.pathname, location.search) || item.querySelector(".dose-save")) return;
-    var menu = item.querySelector(".media-item-menu,ytm-menu-renderer,.ytLockupMetadataViewModelMenuButton");
+    var menu = item.querySelector(".media-item-menu,.YtmCompactMediaItemMenu,ytm-menu-renderer,.ytLockupMetadataViewModelMenuButton");
     var open = menu && menu.querySelector("button");
     if (!open || !item.querySelector("a[href*='/watch?']")) return;
     var node = button("Enregistrer dans À regarder plus tard", [icon(SAVE)], false, function (e) {
