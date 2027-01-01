@@ -28,3 +28,6 @@ Répondre en français, simplement. Version YouTube de Dose Instagram (dossier v
 - Jamais essayés : connexion Google, photo de profil, playlist À regarder plus tard, plein écran iPhone.
 - Compilé sur GitHub le 1er janvier 2027, du premier coup. L'appli s'ouvre sur l'iPhone virtuel. Jamais essayée sur un vrai iPhone.
 - Dépôt public : https://github.com/k-evo-dev/dose-youtube. Jamais de signature Claude dans les commits.
+- Android : essayé seulement sur l'Android virtuel de GitHub (accueil, liens, petit lecteur, réglages). Jamais sur un vrai téléphone.
+- YouTube refuse de lire les vidéos sur les serveurs de GitHub (« not a bot ») : l'essai envoie lui-même le signal du petit lecteur (`android/etat.js`). Ne pas chercher à contourner.
+- Un envoi sur `main` fabrique tout et publie une Release. La branche `android` ne fabrique que l'APK.

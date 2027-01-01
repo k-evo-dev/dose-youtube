@@ -47,7 +47,7 @@ Liens reconnus sur iPhone : `doseyt://youtube`, `doseyt://later`, `doseyt://open
   Dose n'envoie à SponsorBlock que le début d'une empreinte de la vidéo, jamais son adresse.
 - Google peut refuser la connexion dans une appli comme celle-ci. Sans connexion : pas d'abonnements,
   de suggestions personnelles ni de playlist À regarder plus tard.
-- Pas de notifications, de lecture en arrière-plan ni de fenêtre flottante.
+- Pas de notifications ni de lecture hors de l'appli. Le petit lecteur reste dans Dose.
 - Les limites ne comptent que le temps passé dans Dose.
 
 ## Essayer les filtres

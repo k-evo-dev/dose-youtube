@@ -31,8 +31,7 @@ Pas d'ordinateur, pas de compte et rien à renouveler.
 3. Touche **Installer**. Play Protect peut prévenir que l'appli est inconnue : elle n'est pas sur le Play Store.
 4. Pour ouvrir les liens YouTube dans Dose : dans Dose, **Réglages > Ouvrir les liens YouTube dans Dose**.
 
-**Mettre à jour :** télécharge le nouvel APK et installe-le par-dessus. Si Android refuse, désinstalle d'abord Dose
-(tes réglages et ta connexion seront à refaire).
+**Mettre à jour :** pour l'instant, désinstalle d'abord Dose, puis installe le nouvel APK. Il faudra refaire tes réglages et te reconnecter.
 
 ## Ça ne marche pas ?
 
