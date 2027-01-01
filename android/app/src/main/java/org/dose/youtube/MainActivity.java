@@ -223,6 +223,7 @@ public class MainActivity extends Activity implements Page.Listener {
 
     @Override
     public void onBackPressed() {
+        log("retour, plein écran " + full);
         if (fullscreen != null) onFullscreen(null, null);
         else if (full) page.run("full(false)");
         else if (page.canGoBack()) goBack();

@@ -30,6 +30,8 @@ touche() {
 }
 
 adb shell setprop log.tag.Dose DEBUG
+# Le message « Vous êtes en plein écran » qu'Android montre la première fois avale la touche Retour.
+adb shell settings put secure immersive_mode_confirmations confirmed
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 adb shell am start -W -n $APP/.MainActivity
 photo 1-accueil 15
@@ -73,6 +75,7 @@ ecran
 ! grep -q "À regarder plus tard" captures/ecran.xml || rate "la barre reste en plein écran"
 adb shell dumpsys window displays | grep -oE "cur=[0-9]+x[0-9]+" | head -1 | tee captures/sens.txt
 node -e 'const [l, h] = require("fs").readFileSync("captures/sens.txt", "utf8").match(/\d+/g).map(Number); process.exit(l > h ? 0 : 1)' || rate "l'écran ne se couche pas"
+adb shell dumpsys window | grep mCurrentFocus | tr -d '\r' | sed 's/^/::notice::avant la sortie /'
 adb shell input keyevent BACK
 photo 7-sortie 6
 etat "après la sortie"
