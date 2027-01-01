@@ -30,6 +30,8 @@ touche() {
 }
 
 adb shell setprop log.tag.Dose DEBUG
+# Internet met parfois du temps à arriver sur le téléphone virtuel.
+for essai in $(seq 30); do adb shell ping -c 1 -W 2 m.youtube.com > /dev/null 2>&1 && break; sleep 3; done
 # Le message « Vous êtes en plein écran » qu'Android montre la première fois avale la touche Retour.
 adb shell settings put secure immersive_mode_confirmations confirmed
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk

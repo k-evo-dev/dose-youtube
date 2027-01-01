@@ -76,6 +76,10 @@ jobs:
         with:
           name: captures
           path: captures
+      - if: always()
+        run: bash .github/vignettes.sh captures/2*.png captures/3*.png captures/4*.png captures/5*.png
+      - if: always()
+        run: bash .github/vignettes.sh captures/6*.png captures/7*.png captures/8*.png captures/9*.png
 
   android:
     runs-on: ubuntu-latest
@@ -126,6 +130,12 @@ jobs:
         with:
           name: captures-android
           path: captures
+      - if: always()
+        run: sudo apt-get install -yqq imagemagick > /dev/null
+      - if: always()
+        run: bash .github/vignettes.sh captures/2*.png captures/3*.png captures/4*.png captures/5*.png
+      - if: always()
+        run: bash .github/vignettes.sh captures/6*.png captures/7*.png captures/8*.png
 
   # Met les deux applis et le manuel sur la page de téléchargement, si tout a marché.
   publier:
