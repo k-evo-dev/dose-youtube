@@ -9,6 +9,8 @@ Répondre en français, simplement. Version YouTube de Dose Instagram (dossier v
 - Barre : maison, menu (abonnements, historique, J'aime, playlists), horloge.
 - Lecteur : boucle à la Spotify, compteur de vitesse, menu de qualité sur une ligne (480p, 720p, 1080p, MAX = 1440p), temps restant. Barre : vu rouge foncé, pas vu gris, sponsor rouge vif.
 - Un sponsor est sauté seulement si la lecture arrive dessus, pas si on touche l'intérieur sur la barre.
+- Petit lecteur : glisser la vidéo vers le bas. Deux pages web (`Sources/Stage.swift`), car YouTube réutilise son lecteur pour les aperçus des listes.
+- Réglages et photo de profil discrets, en haut.
 - Couleurs : rouge et noir. Logo très proche de celui de YouTube (écran rouge en forme de D, triangle blanc, fond noir).
 
 ## Code
@@ -20,5 +22,5 @@ Répondre en français, simplement. Version YouTube de Dose Instagram (dossier v
 - Pour tester la lecture sans fenêtre, se présenter en Android : en mode iPhone, Edge se bloque dès qu'on avance, même sans dose.js.
 - Filtres et lecteur essayés sur le vrai site (Edge, **sans compte connecté**) : Shorts, glissement, suggestions, comptage, limite, pubs, sponsors, vitesse, qualité, boucle.
 - Jamais essayés : connexion Google, photo de profil, playlist À regarder plus tard, plein écran iPhone.
-- Le code Swift n'a **jamais été compilé** (impossible sur Windows).
+- Compilé sur GitHub le 1er janvier 2027, du premier coup. L'appli s'ouvre sur l'iPhone virtuel. Jamais essayée sur un vrai iPhone.
 - Dépôt public : https://github.com/k-evo-dev/dose-youtube. Jamais de signature Claude dans les commits.

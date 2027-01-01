@@ -20,6 +20,7 @@ Photos : picsum.photos (Unsplash).
 - Commentaires masqués, vidéos masquées selon tes mots ou tes chaînes.
 - Suggestions gardées, ou masquées si tu veux.
 - Dans le lecteur : enchaîner ou boucle, vitesse de x1 à x3, qualité au choix (MAX = 1440p), temps restant.
+- Petit lecteur : glisse la vidéo vers le bas, elle continue dans un coin pendant que tu navigues.
 - Thème clair, sombre ou couleur au choix, images en noir et blanc.
 - Temps restant à l'écran et bilan de la semaine, gardés sur le téléphone.
 

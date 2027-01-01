@@ -150,7 +150,12 @@
     "#dose-note{position:absolute;right:12px;bottom:64px;z-index:20;padding:8px 14px;border-radius:18px;background:#000c;" +
       "color:#fff;font:600 13px/1.2 -apple-system,Roboto,sans-serif;pointer-events:none}" +
     ".ytwPlayerTimeDisplayTimeChunks{flex-shrink:0!important;max-width:none!important;white-space:nowrap!important}" +
-    ".dose-left{margin-left:8px;opacity:.8}";
+    ".dose-left{margin-left:8px;opacity:.8}" +
+    // Petit lecteur : l'appli réduit toute la page, qui ne montre plus que la vidéo.
+    "html[data-dose-mini],html[data-dose-mini] body{overflow:hidden!important;background:#000!important}" +
+    "html[data-dose-mini] body>:not(#player-container-id){visibility:hidden!important}" +
+    "html[data-dose-mini] #player-container-id{top:0!important;transform:none!important}" +
+    "html[data-dose-mini] ytm-custom-control,html[data-dose-mini] #player-control-overlay{display:none!important}";
 
   // Toutes les règles de style, selon les réglages.
   function css(config) {
@@ -266,9 +271,12 @@
 
   // --- Vidéos : comptées une fois par jour, après 3 secondes de lecture ---
 
-  function countedKey() { return "dose-" + new Date().toDateString(); }
+  // Gardées dans localStorage : le petit lecteur et la page derrière partagent le même compte.
   function counted() {
-    try { return JSON.parse(sessionStorage.getItem(countedKey())) || []; } catch (e) { return []; }
+    try {
+      var saved = JSON.parse(localStorage.getItem("dose-counted"));
+      return saved.day === new Date().toDateString() ? saved.ids : [];
+    } catch (e) { return []; }
   }
   function isCounted(id) { return counted().indexOf(id) >= 0; }
 
@@ -307,7 +315,7 @@
     showTime(video);
     if (step > 0 && step < 3) watching.seconds += step;
     if (watching.seconds >= 3 && !isCounted(id)) {
-      try { sessionStorage.setItem(countedKey(), JSON.stringify(counted().concat(id))); } catch (e) { /* plein */ }
+      keep("counted", JSON.stringify({ day: new Date().toDateString(), ids: counted().concat(id) }));
       send({ type: "video" });
     }
   }
@@ -386,8 +394,7 @@
   var repeat = keep("repeat") || "next"; // next : vidéo suivante, one : la même en boucle, off : s'arrêter
   var quality = keep("quality");
   if (!QUALITIES.some(function (q) { return q[1] === quality; })) quality = "hd1440";
-  var speed = 1; // revient à x1 à chaque ouverture de l'appli
-  try { speed = Number(sessionStorage.getItem("dose-speed")) || 1; } catch (e) { /* rien */ }
+  var speed = window.__doseSpeed || 1; // gardée par l'appli, revient à x1 à chaque ouverture
 
   function player() { return document.getElementById("movie_player"); }
 
@@ -491,7 +498,7 @@
       "M19.800 9.600l-1.400.7", needle]), "x" + speed], speed !== 1, function () {
       openPanel(SPEEDS.map(function (v) { return ["x" + v, v]; }), speed, "Vitesse", function (value) {
         speed = value;
-        try { sessionStorage.setItem("dose-speed", value); } catch (e) { /* rien */ }
+        send({ type: "speed", value: value });
         var video = document.querySelector("#movie_player video");
         if (video) video.playbackRate = value;
         redraw();
@@ -554,6 +561,46 @@
     }
   }
 
+  // --- Petit lecteur : glisser la vidéo vers le bas ---
+
+  var drag = null;
+  function box() { return document.getElementById("player-container-id"); }
+  function release() {
+    if (drag && drag.on && box()) box().style.transform = "";
+    drag = null;
+  }
+  window.addEventListener("touchstart", function (e) {
+    release();
+    var t = e.target;
+    if (e.touches.length !== 1 || !t.closest || !t.closest("#player-container-id")) return;
+    if (t.closest("yt-progress-bar,#dose-tools,#dose-panel") || document.fullscreenElement) return;
+    // La dernière vidéo du jour reste en grand.
+    if (config.last || config.paused || !/^\/watch\/?$/.test(location.pathname)) return;
+    drag = { x: e.touches[0].clientX, y: e.touches[0].clientY, by: 0, on: false };
+  }, { passive: true, capture: true });
+  window.addEventListener("touchmove", function (e) {
+    if (!drag) return;
+    if (e.touches.length !== 1) return release();
+    var x = e.touches[0].clientX - drag.x, y = e.touches[0].clientY - drag.y;
+    if (!drag.on) {
+      if (Math.abs(x) < 4 && Math.abs(y) < 4) { if (y > 0 && e.cancelable) e.preventDefault(); return; }
+      if (y <= Math.abs(x)) { drag = null; return; }
+      drag.on = true;
+    }
+    drag.by = Math.max(0, y);
+    if (e.cancelable) e.preventDefault(); // sinon la page se recharge en tirant
+    e.stopPropagation();
+    box().style.transform = "translateY(" + drag.by + "px) scale(" + Math.max(0.7, 1 - drag.by / 900) + ")";
+  }, { passive: false, capture: true });
+  window.addEventListener("touchend", function (e) {
+    if (!drag || !drag.on) { drag = null; return; }
+    var far = drag.by > 70;
+    e.stopPropagation(); // ce n'est pas un toucher sur la vidéo
+    release();
+    if (far) send({ type: "mini" });
+  }, true);
+  window.addEventListener("touchcancel", release, true);
+
   // --- Un seul Short : pas de passage au suivant ---
 
   function commentsUnder(node) {
@@ -607,6 +654,11 @@
     }
   }
 
+  function stopped() {
+    var video = document.querySelector("#movie_player video");
+    return !video || video.paused;
+  }
+
   function check() {
     var root = document.documentElement;
     if (!root) return;
@@ -631,7 +683,7 @@
     drawSponsors();
     sendLeft(id);
     var page = {
-      type: "page", path: path, reel: !!short, later: isLater(path, location.search),
+      type: "page", path: path, address: path + location.search, stopped: stopped(), reel: !!short, later: isLater(path, location.search),
       covered: bottomTaken(!!short), video: id || "",
       ended: !!id && watching.id === id && watching.ended, noVideo: !!id && !config.videosLeft && !isCounted(id)
     };
@@ -648,6 +700,19 @@
       dirty = true;
       paint();
       if (config.paused) document.querySelectorAll("video,audio").forEach(function (m) { m.pause(); });
+      check();
+    },
+    mini: function (on) {
+      var panel = document.getElementById("dose-panel");
+      if (panel) panel.remove();
+      document.documentElement.toggleAttribute("data-dose-mini", on);
+      lastPage = "";
+      lastLeft = null;
+      check();
+    },
+    toggle: function () {
+      var video = document.querySelector("#movie_player video");
+      if (video) { if (video.paused) video.play(); else video.pause(); }
       check();
     }
   };

@@ -56,6 +56,12 @@ jobs:
           xcrun simctl launch "$ID" org.dose.youtube
           photo 2-youtube 60
           ouverte
+          xcrun simctl terminate "$ID" org.dose.youtube
+          xcrun simctl launch "$ID" org.dose.youtube -essai YES
+          photo 3-video 32
+          photo 4-petit-lecteur 30
+          photo 5-video-agrandie 30
+          ouverte
       - uses: actions/upload-artifact@v4
         if: always()
         with:

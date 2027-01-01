@@ -32,7 +32,7 @@ struct MainView: View {
 
     /// Temps écoulé ou nuit, mais la vidéo en cours se termine.
     private var finishing: Bool {
-        (store.isNight || store.remaining == 0) && !allowed.isEmpty && allowed == browser.video && !browser.ended
+        (store.isNight || store.remaining == 0) && !allowed.isEmpty && allowed == browser.playing.video && !browser.playing.ended
     }
 
     /// Ce qui bloque YouTube en ce moment.
@@ -61,7 +61,7 @@ struct MainView: View {
 
     private var tooLong: Bool {
         guard store.options.warnLong, gate == nil, let remaining = store.remaining else { return false }
-        return browser.left > remaining
+        return browser.playing.left > remaining
     }
 
     private var single: Bool { browser.reel && store.options.reels == .single && gate == nil }
@@ -150,16 +150,31 @@ struct MainView: View {
         browser.apply(config)
         // Un lien doseyt:// a pu ouvrir une page avant l'affichage.
         if browser.view.url == nil, !browser.loading { browser.openHome() }
+        #if DEBUG
+        rehearse()
+        #endif
     }
+
+    #if DEBUG
+    /// Essai sur GitHub : ouvre une vidéo, la met en petit, puis la remet en grand.
+    private func rehearse() {
+        guard UserDefaults.standard.bool(forKey: "essai") else { return }
+        browser.openPage("/watch?v=aqz-KE-bpKQ")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 40) { browser.minimize() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 80) { browser.restore() }
+    }
+    #endif
 
     private func tick() {
         guard phase == .active else { return }
         store.tick(counting: counting)
         if !store.isNight, store.remaining != 0 {
-            allowed = store.options.finishVideo ? browser.video : ""
+            allowed = store.options.finishVideo ? browser.playing.video : ""
         } else if !finishing {
             allowed = ""
         }
+        // La dernière vidéo se finit en grand : on ne navigue plus derrière.
+        if finishing, browser.hasMini { browser.restore() }
         if counting, store.remaining == 300, store.options.minutes > 5, !store.today.extra {
             warning = true
             UIAccessibility.post(notification: .announcement, argument: "Plus que 5 minutes aujourd’hui")
@@ -192,7 +207,7 @@ struct TopBar: View {
         HStack(spacing: 4) {
             if store.options.showRemaining, let left = store.remaining {
                 DoseLevel(level: Double(left) / Double(store.options.minutes * 60))
-                    .frame(width: 22, height: 24)
+                    .frame(width: 18, height: 20)
                     .accessibilityHidden(true)
                 Text(left < 60 ? "moins d’une minute" : "\(left / 60) min")
                     .font(.subheadline.weight(.semibold))
@@ -207,7 +222,7 @@ struct TopBar: View {
                     Image(systemName: "hourglass")
                         .font(.subheadline.weight(.bold))
                         .foregroundColor(.accent)
-                        .frame(width: 36, height: 44)
+                        .frame(width: 36, height: 36)
                         .contentShape(Rectangle())
                 }
                 .accessibilityLabel("Cette vidéo est plus longue que ton temps restant")
@@ -215,8 +230,8 @@ struct TopBar: View {
             Spacer()
             Button(action: openSettings) {
                 Image(systemName: "slider.horizontal.3")
-                    .font(.body.weight(.semibold))
-                    .frame(width: 48, height: 44)
+                    .font(.footnote.weight(.semibold))
+                    .frame(width: 40, height: 36)
                     .contentShape(Rectangle())
             }
             .accessibilityLabel("Réglages")
@@ -226,16 +241,16 @@ struct TopBar: View {
                 } placeholder: {
                     Image(systemName: "person.crop.circle").resizable().scaledToFit()
                 }
-                .frame(width: 30, height: 30)
+                .frame(width: 22, height: 22)
                 .clipShape(Circle())
-                .frame(width: 48, height: 44)
+                .frame(width: 40, height: 36)
                 .contentShape(Rectangle())
             }
             .accessibilityLabel("Mon profil YouTube")
         }
         .foregroundColor(.primary)
         .padding(.leading, 16)
-        .padding(.trailing, 4)
+        .padding(.trailing, 6)
         .background(background)
     }
 }

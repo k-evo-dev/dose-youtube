@@ -34,6 +34,10 @@ final class Browser: NSObject, ObservableObject {
     @Published private(set) var ended = false
     /// Secondes avant la fin de la vidéo, à la vitesse choisie.
     @Published private(set) var left = 0
+    /// La vidéo du petit lecteur, ou rien.
+    @Published private(set) var miniVideo = ""
+    private var miniEnded = false
+    private var miniLeft = 0
     /// Photo de profil YouTube, gardée d'une ouverture à l'autre.
     @Published private(set) var avatar = UserDefaults.standard.url(forKey: "avatar") {
         didSet { UserDefaults.standard.set(avatar, forKey: "avatar") }
@@ -42,15 +46,27 @@ final class Browser: NSObject, ObservableObject {
     @Published private(set) var loading = false
     @Published private(set) var failed = false
 
-    let view: WKWebView
+    /// La page affichée. Le petit lecteur est une seconde page, posée par-dessus.
+    private(set) var view: WKWebView
+    private var mini: WKWebView?
+    let stage = Stage()
     var onVideo: () -> Void = {}
 
     private static let home = URL(string: "https://m.youtube.com/")!
     private var lastURL = Browser.home
     private var watchers: Set<AnyCancellable> = []
     private let script: String
+    private var settings = "{}"
+    private var speed = 1.0
+    /// Dernière page sans vidéo : on y revient quand la vidéo passe en petit.
+    private var lastList = "/"
 
-    override init() {
+    /// Ce qui se lit, en grand ou en petit.
+    var playing: (video: String, ended: Bool, left: Int) {
+        video.isEmpty ? (miniVideo, miniEnded, miniLeft) : (video, ended, left)
+    }
+
+    private static func makeView() -> WKWebView {
         let config = WKWebViewConfiguration()
         config.allowsInlineMediaPlayback = true
         config.mediaTypesRequiringUserActionForPlayback = .audio
@@ -59,11 +75,25 @@ final class Browser: NSObject, ObservableObject {
         config.allowsPictureInPictureMediaPlayback = false
         // Sans ce suffixe, le site ne reconnaît pas toujours Safari.
         config.applicationNameForUserAgent = "Version/17.0 Mobile/15E148 Safari/604.1"
-        view = WKWebView(frame: .zero, configuration: config)
+        return WKWebView(frame: .zero, configuration: config)
+    }
+
+    override init() {
+        view = Browser.makeView()
         script = Bundle.main.url(forResource: "dose", withExtension: "js")
             .flatMap { try? String(contentsOf: $0, encoding: .utf8) } ?? ""
         super.init()
+        stage.onRestore = { [weak self] in self?.restore() }
+        stage.onClose = { [weak self] in self?.closeMini() }
+        stage.onToggle = { [weak self] in
+            self?.mini?.evaluateJavaScript("window.__dose && window.__dose.toggle(); null", completionHandler: nil)
+        }
+        prepare(view)
+        follow()
+        stage.show(main: view, mini: nil)
+    }
 
+    private func prepare(_ view: WKWebView) {
         view.configuration.userContentController.add(self, name: "dose")
         view.navigationDelegate = self
         view.uiDelegate = self
@@ -71,14 +101,19 @@ final class Browser: NSObject, ObservableObject {
         let refresh = UIRefreshControl()
         refresh.addTarget(self, action: #selector(pulled), for: .valueChanged)
         view.scrollView.refreshControl = refresh
+    }
 
+    /// Suit le chargement de la page affichée.
+    private func follow() {
+        watchers.removeAll()
+        let view = view
         view.publisher(for: \.estimatedProgress)
             .sink { [weak self] value in self?.progress = value }
             .store(in: &watchers)
         view.publisher(for: \.isLoading)
             .sink { [weak self] value in
                 self?.loading = value
-                if !value { self?.view.scrollView.refreshControl?.endRefreshing() }
+                if !value { view.scrollView.refreshControl?.endRefreshing() }
             }
             .store(in: &watchers)
     }
@@ -93,13 +128,88 @@ final class Browser: NSObject, ObservableObject {
     func apply(_ config: WebConfig) {
         guard let data = try? JSONEncoder().encode(config),
               let json = String(data: data, encoding: .utf8) else { return }
-        let controller = view.configuration.userContentController
+        settings = json
+        for page in [view, mini].compactMap({ $0 }) {
+            install(in: page)
+            page.evaluateJavaScript("window.__dose && window.__dose.apply(\(json)); null", completionHandler: nil)
+        }
+    }
+
+    private func install(in page: WKWebView) {
+        let controller = page.configuration.userContentController
         controller.removeAllUserScripts()
-        for source in ["window.__doseConfig = \(json);", script] {
+        for source in ["window.__doseConfig = \(settings); window.__doseSpeed = \(speed);", script] {
             controller.addUserScript(
                 WKUserScript(source: source, injectionTime: .atDocumentStart, forMainFrameOnly: true))
         }
-        view.evaluateJavaScript("window.__dose && window.__dose.apply(\(json)); null", completionHandler: nil)
+    }
+
+    // MARK: Petit lecteur
+
+    var hasMini: Bool { mini != nil }
+
+    /// La page de la vidéo rapetisse, et une nouvelle page s'ouvre derrière pour naviguer.
+    func minimize() {
+        guard mini == nil, !video.isEmpty, !reel else { return }
+        let old = view
+        mini = old
+        (miniVideo, miniEnded, miniLeft) = (video, ended, left)
+        setMini(old, true)
+        view = Browser.makeView()
+        prepare(view)
+        install(in: view)
+        follow()
+        forgetPage(path: "/")
+        stage.show(main: view, mini: old)
+        openPage(lastList)
+    }
+
+    /// La vidéo reprend tout l'écran, et la page derrière se ferme.
+    func restore() {
+        guard let page = mini else { return }
+        let old = view
+        view = page
+        mini = nil
+        failed = false
+        signingIn = false
+        forgetPage(path: "/watch")
+        (video, ended, left) = (miniVideo, miniEnded, miniLeft)
+        miniVideo = ""
+        follow()
+        stage.show(main: page, mini: nil)
+        setMini(page, false)
+        discard(old)
+    }
+
+    func closeMini() {
+        guard let page = mini else { return }
+        mini = nil
+        miniVideo = ""
+        stage.show(main: view, mini: nil)
+        discard(page)
+    }
+
+    private func setMini(_ page: WKWebView, _ on: Bool) {
+        page.evaluateJavaScript("window.__dose && window.__dose.mini(\(on)); null", completionHandler: nil)
+    }
+
+    private func discard(_ page: WKWebView) {
+        page.navigationDelegate = nil
+        page.uiDelegate = nil
+        page.configuration.userContentController.removeAllScriptMessageHandlers()
+        page.pauseAllMediaPlayback()
+        page.stopLoading()
+    }
+
+    private func forgetPage(path: String) {
+        self.path = path
+        reel = false
+        noVideo = false
+        later = false
+        covered = false
+        video = ""
+        ended = false
+        left = 0
     }
 
     func open(_ url: URL) {
@@ -131,6 +241,7 @@ final class Browser: NSObject, ObservableObject {
     }
 
     func forgetEverything() {
+        closeMini()
         avatar = nil
         WKWebsiteDataStore.default().removeData(
             ofTypes: WKWebsiteDataStore.allWebsiteDataTypes(), modifiedSince: .distantPast
@@ -179,6 +290,8 @@ final class Browser: NSObject, ObservableObject {
 extension Browser: WKScriptMessageHandler {
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {
         guard let body = message.body as? [String: Any] else { return }
+        if let mini, message.webView === mini { return hearMini(body) }
+        guard message.webView === view else { return }
         switch body["type"] as? String {
         case "video":
             onVideo()
@@ -190,10 +303,42 @@ extension Browser: WKScriptMessageHandler {
             covered = body["covered"] as? Bool ?? false
             video = body["video"] as? String ?? ""
             ended = body["ended"] as? Bool ?? false
+            if video.isEmpty {
+                lastList = body["address"] as? String ?? "/"
+            } else {
+                closeMini() // une autre vidéo est ouverte
+            }
+        case "mini":
+            minimize()
+        case "speed":
+            keepSpeed(body)
         case "left":
             left = body["seconds"] as? Int ?? 0
         case "avatar":
             avatar = (body["url"] as? String).flatMap { $0.isEmpty ? nil : URL(string: $0) }
+        default:
+            break
+        }
+    }
+
+    private func keepSpeed(_ body: [String: Any]) {
+        speed = body["value"] as? Double ?? 1
+        install(in: view)
+    }
+
+    private func hearMini(_ body: [String: Any]) {
+        switch body["type"] as? String {
+        case "video":
+            onVideo()
+        case "left":
+            miniLeft = body["seconds"] as? Int ?? 0
+        case "page":
+            // Limite de vidéos atteinte, ou page quittée : le petit lecteur n'a plus rien à montrer.
+            let id = body["video"] as? String ?? ""
+            if id.isEmpty || body["noVideo"] as? Bool == true { return closeMini() }
+            miniVideo = id
+            miniEnded = body["ended"] as? Bool ?? false
+            stage.stopped = body["stopped"] as? Bool ?? false
         default:
             break
         }
@@ -224,31 +369,25 @@ extension Browser: WKNavigationDelegate, WKUIDelegate {
     }
 
     func webView(_ webView: WKWebView, didCommit navigation: WKNavigation!) {
+        guard webView === view else { return }
         failed = false
         signingIn = webView.url.map(Browser.isSignIn) ?? false
         // Sur YouTube, c'est dose.js qui donne l'adresse. Ailleurs (connexion), elle vient d'ici.
         if let url = webView.url, Browser.isYouTube(url) { return }
-        path = webView.url?.path ?? "/"
-        reel = false
-        noVideo = false
-        later = false
-        covered = false
-        video = ""
-        ended = false
-        left = 0
+        forgetPage(path: webView.url?.path ?? "/")
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!,
                  withError error: Error) {
-        failedLoading(error)
+        if webView === view { failedLoading(error) }
     }
 
     func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) {
-        failedLoading(error)
+        if webView === view { failedLoading(error) }
     }
 
     func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
-        webView.reload()
+        if webView === view { webView.reload() } else { closeMini() }
     }
 }
 
@@ -256,9 +395,9 @@ struct WebContainer: UIViewRepresentable {
     let browser: Browser
     let dark: Bool
 
-    func makeUIView(context: Context) -> WKWebView { browser.view }
+    func makeUIView(context: Context) -> Stage { browser.stage }
 
-    func updateUIView(_ view: WKWebView, context: Context) {
+    func updateUIView(_ view: Stage, context: Context) {
         // Le site de YouTube suit ce réglage pour passer en clair ou en sombre.
         view.overrideUserInterfaceStyle = dark ? .dark : .light
     }
