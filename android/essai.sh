@@ -1,14 +1,24 @@
 # Essai sur l'Android virtuel de GitHub. S'arrête si l'appli plante ou si un écran manque.
-set -e
+set -eE
+# Se lit sur la page de la fabrication, sans ouvrir le journal.
+trap 'echo "::error::essai Android, ligne $LINENO : $BASH_COMMAND"' ERR
 APP=org.dose.youtube
 mkdir -p captures
-rate() { echo "ÉCHEC : $1"; adb logcat -d -b crash; adb logcat -d -s Dose; exit 1; }
+rate() { trap - ERR; echo "::error::essai Android : $1"; adb logcat -d -b crash; adb logcat -d -s Dose; exit 1; }
 photo() { sleep "$2"; adb exec-out screencap -p > "captures/$1.png"; adb shell pidof $APP > /dev/null || rate "l'appli s'est fermée"; }
 etat() {
   adb forward tcp:9222 "localabstract:webview_devtools_remote_$(adb shell pidof $APP | tr -d '\r')" > /dev/null
   node android/etat.js "$@" || true
 }
-ecran() { adb shell uiautomator dump /sdcard/ecran.xml > /dev/null; adb pull /sdcard/ecran.xml captures/ecran.xml > /dev/null; }
+# Android tue parfois cet outil quand il manque de mémoire : on réessaie.
+ecran() {
+  for essai in 1 2 3 4; do
+    adb shell rm -f /sdcard/ecran.xml || true
+    if adb shell uiautomator dump /sdcard/ecran.xml > /dev/null && adb pull /sdcard/ecran.xml captures/ecran.xml > /dev/null; then return 0; fi
+    sleep 3
+  done
+  rate "écran illisible"
+}
 voit() { ecran; grep -q "$1" captures/ecran.xml && echo "OK : $2" || { grep -oE '(text|content-desc)="[^"]+"' captures/ecran.xml; rate "$2"; }; }
 # Touche le milieu de l'élément qui porte ce nom.
 touche() {
