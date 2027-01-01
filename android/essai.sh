@@ -1,29 +1,49 @@
-# Essai sur l'Android virtuel de GitHub. S'arrête si l'appli plante.
+# Essai sur l'Android virtuel de GitHub. S'arrête si l'appli plante ou si un écran manque.
 set -e
 APP=org.dose.youtube
 mkdir -p captures
-photo() { sleep "$2"; adb exec-out screencap -p > "captures/$1.png"; }
-etat() { adb forward tcp:9222 localabstract:webview_devtools_remote_$(adb shell pidof $APP | tr -d '\r') > /dev/null; node android/etat.js "$1" || true; }
-vivante() { adb shell pidof $APP > /dev/null || { echo "L'appli s'est fermée"; adb logcat -d -b crash; exit 1; }; }
+rate() { echo "ÉCHEC : $1"; adb logcat -d -b crash; exit 1; }
+photo() { sleep "$2"; adb exec-out screencap -p > "captures/$1.png"; adb shell pidof $APP > /dev/null || rate "l'appli s'est fermée"; }
+etat() {
+  adb forward tcp:9222 "localabstract:webview_devtools_remote_$(adb shell pidof $APP | tr -d '\r')" > /dev/null
+  node android/etat.js "$@" || true
+}
+ecran() { adb shell uiautomator dump /sdcard/ecran.xml > /dev/null; adb pull /sdcard/ecran.xml captures/ecran.xml > /dev/null; }
+voit() { ecran; grep -q "$1" captures/ecran.xml && echo "OK : $2" || { grep -oE '(text|content-desc)="[^"]+"' captures/ecran.xml; rate "$2"; }; }
+# Touche le milieu de l'élément qui porte ce nom.
+touche() {
+  ecran
+  adb shell input tap $(NOM="$1" node -e '
+    const x = require("fs").readFileSync("captures/ecran.xml", "utf8").split("<node").find(n => n.includes(`"${process.env.NOM}"`));
+    const b = x.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]/).slice(1).map(Number);
+    console.log((b[0] + b[2]) >> 1, (b[1] + b[3]) >> 1)')
+}
 
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 adb shell am start -W -n $APP/.MainActivity
-photo 1-accueil 15; vivante
+photo 1-accueil 15
+voit "Ouvrir YouTube" "écran d'accueil"
 adb shell am force-stop $APP
 # Passe l'accueil, sans blocage de nuit.
 echo '<?xml version="1.0" encoding="utf-8"?><map><boolean name="welcomed" value="true"/><boolean name="night" value="false"/></map>' > dose.xml
 adb push dose.xml /data/local/tmp/dose.xml
 adb shell "run-as $APP sh -c 'mkdir -p shared_prefs && cat /data/local/tmp/dose.xml > shared_prefs/dose.xml'"
 adb shell am start -W -n $APP/.MainActivity
-photo 2-youtube 30; vivante; etat accueil
+photo 2-youtube 30
+etat accueil
+voit "À regarder plus tard" "barre du bas"
 adb shell am start -W -a android.intent.action.VIEW -d "https://www.youtube.com/watch?v=aqz-KE-bpKQ" -n $APP/.MainActivity
-photo 3-video 35; vivante; etat video
-adb shell input swipe 540 520 560 1300 400
-photo 4-petit-lecteur 15; vivante; etat petit
-adb shell dumpsys window | grep -E "mCurrentFocus" || true
-adb shell uiautomator dump /sdcard/ecran.xml && adb pull /sdcard/ecran.xml captures/petit.xml
-grep -q "Fermer le petit lecteur" captures/petit.xml && echo "PETIT LECTEUR : oui" || echo "PETIT LECTEUR : non"
-adb shell am start -W -n $APP/.SettingsActivity 2>/dev/null || true
-adb shell run-as $APP am start -n $APP/.SettingsActivity 2>/dev/null || true
-photo 5-reglages 5; vivante
-adb logcat -d | grep -iE "AndroidRuntime|chromium.*dose|Uncaught" | tail -20 || true
+photo 3-video 35
+etat video signal
+photo 4-petit-lecteur 15
+etat petit
+voit "Fermer le petit lecteur" "petit lecteur"
+touche "Agrandir la vidéo"
+photo 5-video-agrandie 5
+etat agrandie
+ecran
+! grep -q "Fermer le petit lecteur" captures/ecran.xml || rate "retour en grand"
+echo "OK : retour en grand"
+touche "Réglages"
+photo 6-reglages 5
+voit "Limites par jour" "réglages"

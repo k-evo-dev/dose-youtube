@@ -1,6 +1,9 @@
 // Dit dans le journal ce que la page montre vraiment. node android/etat.js <étape>
+// Avec `signal` en plus : envoie à l'appli le signal du glissement vers le bas, car YouTube refuse
+// de lire les vidéos sur les serveurs de GitHub (« confirmer que vous n'êtes pas un robot »).
 // Demande `adb forward tcp:9222 localabstract:webview_devtools_remote_<pid>`.
-const code = `JSON.stringify((() => {
+const signal = process.argv[3] === 'signal' ? `doseAndroid.postMessage('{"type":"mini"}');` : '';
+const code = signal + `JSON.stringify((() => {
   const p = document.querySelector('#player-container-id'), v = document.querySelector('#movie_player video');
   const r = p && p.getBoundingClientRect();
   return { adresse: location.pathname, dose: !!window.__dose, pont: !!window.doseAndroid,
