@@ -134,6 +134,13 @@
     return text.length < 90 && /^(supprimer|retirer|enlever|effacer|remove|delete)\b/.test(text) && !/\b(tout|toute|toutes|tous|all)\b/.test(text);
   }
 
+  // « Toutes les vues de cette vidéo ont été supprimées de l'historique », quelle que soit sa forme.
+  function isNote(text) {
+    text = clean(text);
+    return text.length < 180 && /(supprim|retir|effac)ée?s?(?![a-zé])|\b(removed|deleted)\b/.test(text) &&
+      /vues?\b|vidéo|historique|playlist|regarder plus tard|\b(views?|video|history|watch later)\b/.test(text);
+  }
+
   // La vidéo dont une adresse de YouTube annonce la lecture, ou null.
   function viewOf(address) {
     var m = /\/(?:api\/stats\/(?:playback|watchtime|delayplay|atr)|ptracking)\?(.*)/.exec(address);
@@ -264,7 +271,8 @@
     // « Toutes les vues de cette vidéo ont été supprimées » : on le voit déjà.
     "html[data-dose-hush] :is(snackbar-container,c3-toast){display:none!important}" +
     // YouTube écrit aussi ce message à la place de la vidéo, dans la liste.
-    "html[data-dose-lists] .ytDismissibleItemReplacedContent{display:none!important}" +
+    "html[data-dose-lists] :is(.ytDismissibleItemReplacedContent,notification-multi-action-renderer,notification-text-renderer," +
+      "ytm-notification-multi-action-renderer,ytm-notification-text-renderer,[data-dose-note]){display:none!important}" +
     "html[data-dose-lists] :is(" + ITEMS + "):has(.ytDismissibleItemReplacedContent){display:none!important}" +
     "#dose-say{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);z-index:30;padding:11px 18px;border-radius:22px;" +
       "background:#1c1c1c;color:#fff;font-size:15px;font-weight:600;white-space:nowrap;pointer-events:none}" +
@@ -302,7 +310,7 @@
   if (typeof module !== "undefined") {
     module.exports = { redirect: redirect, palette: palette, shortId: shortId, videoId: videoId,
       isLater: isLater, css: css, isAvatar: isAvatar, clean: clean,
-      unwanted: unwanted, withoutAds: withoutAds, joined: joined, sponsorEnd: sponsorEnd, isOffer: isOffer, withoutBlue: withoutBlue, withAmbient: withAmbient, isRemove: isRemove, viewOf: viewOf, qualityFor: qualityFor, clock: clock };
+      unwanted: unwanted, withoutAds: withoutAds, joined: joined, sponsorEnd: sponsorEnd, isOffer: isOffer, withoutBlue: withoutBlue, withAmbient: withAmbient, isRemove: isRemove, viewOf: viewOf, isNote: isNote, qualityFor: qualityFor, clock: clock };
     return;
   }
   if (!/^(www\.|m\.)?youtube\.com$/.test(location.hostname)) return;
@@ -434,6 +442,7 @@
   function scan() {
     // Tes playlists restent entières.
     showReused();
+    hideNotes();
     var filtering = (config.words.length || config.channels.length) && location.pathname !== "/playlist";
     document.querySelectorAll(ITEMS).forEach(function (item) {
       var ad = !!filtering && unwanted(titleOf(item), channelsOf(item), config);
@@ -592,6 +601,30 @@
       if (id && id !== item.getAttribute("data-dose-gone")) item.removeAttribute("data-dose-gone");
     });
   }
+
+  // Le message de YouTube n'a pas toujours le même nom de balise : on le reconnaît à son texte.
+  var LISTS = "html,body,ytm-app,ytm-browse,lazy-list,ytm-item-section-renderer,ytm-section-list-renderer," +
+    "ytm-single-column-browse-results-renderer,ytm-tab-renderer,ytm-playlist-video-list-renderer";
+  function hideNotes() {
+    if (!canRemove() || !document.body) return;
+    document.querySelectorAll("[data-dose-note]").forEach(function (n) {
+      if (linkOf(n) || !isNote(n.textContent)) n.removeAttribute("data-dose-note"); // case réutilisée
+    });
+    var texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT), found = [];
+    while (texts.nextNode()) if (/supprim|retir|effac|removed|deleted/i.test(texts.currentNode.data)) found.push(texts.currentNode.parentElement);
+    found.forEach(function (n) {
+      if (!n || n.closest("[data-dose-note],#dose-say,bottom-sheet-container,button,a,script,style,ytm-playlist-header-renderer")) return;
+      var item = n.closest(ITEMS), top = null;
+      if (item && linkOf(item)) return; // un titre de vidéo
+      // Le plus grand bloc qui ne contient que ce message.
+      for (; n && !n.matches(LISTS) && n.textContent.length < 400 && !linkOf(n); n = n.parentElement) if (isNote(n.textContent)) top = n;
+      if (top) top.setAttribute("data-dose-note", "");
+    });
+  }
+  // Juste après une suppression : caché avant d'être dessiné.
+  new MutationObserver(function () {
+    if (document.documentElement.hasAttribute("data-dose-hush")) hideNotes();
+  }).observe(document, { childList: true, characterData: true, subtree: true });
 
   function say(text) {
     var old = document.getElementById("dose-say");

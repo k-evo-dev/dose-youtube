@@ -19,7 +19,7 @@ Répondre en français, simplement. Version YouTube de Dose Instagram (dossier v
 - Changement de page par `__dose.go` (sans recharger). L'aperçu d'une liste ne compte jamais, et `dose.js` n'envoie pas ses statistiques de lecture à YouTube : il n'entre pas dans l'historique.
 - Menu du milieu : logos rouges, écriture blanche, fond toujours sombre.
 - Roue de YouTube cachée dans le lecteur (elle fait double emploi). Mode ambiant toujours activé : cookie `PREF`, `f7`, bit 0x40.
-- Historique et À regarder plus tard : glisser à gauche supprime, par le menu trois points de YouTube. Marche avec le compte de l'utilisateur. Aucun message après, sauf si ça échoue : YouTube écrit le sien à la place de la vidéo (`.ytDismissibleItemReplacedContent`), caché.
+- Historique et À regarder plus tard : glisser à gauche supprime, par le menu trois points de YouTube. Marche avec le compte de l'utilisateur. Aucun message après, sauf si ça échoue : YouTube écrit le sien à la place de la vidéo (`.ytDismissibleItemReplacedContent`), caché ; ça ne suffisait pas sur l'iPhone (1.27), donc `hideNotes` le reconnaît aussi à son texte.
 - Hors de l'appli, la vidéo flotte (image dans l'image), si l'icône du petit écran est activée dans le lecteur. iPhone : elle part au toucher de l'icône ; lancée pendant que l'appli se ferme (1.26), ça ne marchait pas. Android : `prepareFloat`.
 - Rond de la barre rouge, et le rouge s'arrête pile au rond. Chargement de l'accueil : `Skeleton`, piloté par `waiting` (`dose.js`).
 - Pas de barre de chargement rouge en haut, sauf pendant la connexion Google.

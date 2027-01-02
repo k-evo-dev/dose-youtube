@@ -19,6 +19,9 @@ assert.equal(d.viewOf("https://m.youtube.com/api/stats/playback?ns=yt&docid=AJUP
 assert.equal(d.viewOf("/ptracking?html5=1&video_id=AJUPkuSzHBI"), "AJUPkuSzHBI");
 assert.equal(d.viewOf("https://m.youtube.com/api/stats/qoe?docid=AJUPkuSzHBI"), null);
 assert.equal(d.viewOf("https://m.youtube.com/youtubei/v1/player?videoId=AJUPkuSzHBI"), null);
+for (const t of ["Toutes les vues de cette vidéo ont été supprimées", "Toutes les vues de cette vidéo ont été supprimées de l’historique Annuler",
+  "All views of this video removed from history", "Vidéo retirée de la playlist"]) assert.equal(d.isNote(t), true, t);
+for (const t of ["Effacer tout l’historique des vues", "Supprimer de l’historique des vidéos regardées", "Historique", "Vidéo"]) assert.equal(d.isNote(t), false, t);
 assert.equal(d.redirect("/shorts/", block, null), "/");
 assert.equal(d.redirect("/shorts/AbC-1_", block, null), "/");
 assert.equal(d.redirect("/shorts/AbC", calm, null), "/feed/subscriptions");
