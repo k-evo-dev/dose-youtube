@@ -32,11 +32,13 @@ Répondre en français, simplement. Version YouTube de Dose Instagram (dossier v
 ## État
 - Pour tester la lecture sans fenêtre, se présenter en Android : en mode iPhone, Edge se bloque dès qu'on avance, même sans dose.js.
 - Filtres et lecteur essayés sur le vrai site (Edge, **sans compte connecté**) : Shorts, glissement, suggestions, comptage, limite, pubs, sponsors, vitesse, qualité, boucle.
-- Jamais essayés : connexion Google, photo de profil, playlist À regarder plus tard, plein écran iPhone.
+- Jamais essayés : connexion Google, photo de profil, playlist À regarder plus tard.
 - Compilé sur GitHub le 1er janvier 2027, du premier coup. L'appli s'ouvre sur l'iPhone virtuel. Jamais essayée sur un vrai iPhone.
 - Dépôt public : https://github.com/k-evo-dev/dose-youtube. Jamais de signature Claude dans les commits.
 - Android : essayé seulement sur l'Android virtuel de GitHub (accueil, liens, petit lecteur, réglages). Jamais sur un vrai téléphone.
 - YouTube refuse de lire les vidéos sur les serveurs de GitHub (« not a bot ») : l'essai envoie lui-même le signal du petit lecteur (`android/etat.js`). Ne pas chercher à contourner.
+- v1.18 (2 janvier 2027) : essais iPhone et Android virtuels passés étape par étape (petit lecteur, plein écran couché, sortie, recherche, menu). Pas essayés sur un vrai téléphone : son en arrière-plan, signet avec un compte, rotation à la main, clignotement du menu.
+- Les captures se lisent sans compte GitHub : `.github/vignettes.sh` les met dans les messages de la fabrication (`IMG <nom> <n> <base64>`).
 - Un envoi sur `main` fabrique tout et publie une Release. La branche `android` ne fabrique que l'APK.
 - Le numéro de version (1.N, N = numéro de fabrication) est dans le nom des fichiers et en bas des réglages : le 1er janvier, un ancien fichier avait été réinstallé par erreur.
 - Windows Defender met `Web/dose.js` en quarantaine sur ce PC (`Trojan:JS/FakeUpdate.B`, sans doute une fausse alerte). C'est à l'utilisateur de l'autoriser. Ne jamais enregistrer sa suppression dans git.
