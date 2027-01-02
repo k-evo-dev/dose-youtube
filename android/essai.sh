@@ -94,6 +94,11 @@ sleep 12
 etat "glissement de la barre" | tee captures/barre.txt
 grep -q "list=WL" captures/barre.txt || rate "la pastille ne suit pas le doigt"
 echo "OK : pastille glissée"
+touche "Abonnements, historique et listes"
+photo 8-menu 3
+voit 'text="Historique"' "menu"
+adb shell input keyevent BACK
+sleep 2
 touche "Réglages"
-photo 8-reglages 5
+photo 9-reglages 5
 voit "Limites par jour" "réglages"
