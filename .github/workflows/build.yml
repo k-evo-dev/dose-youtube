@@ -45,7 +45,7 @@ jobs:
           xcodebuild -project DoseYouTube.xcodeproj -scheme DoseYouTube -configuration Debug
           -sdk iphonesimulator -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
       - name: Ouvrir l'appli
-        timeout-minutes: 25
+        timeout-minutes: 40
         run: |
           mkdir captures
           ID=$(xcrun simctl list devices available | grep -E "iPhone" | head -1 | grep -oE "[0-9A-F-]{36}")
@@ -63,13 +63,29 @@ jobs:
           ouverte
           xcrun simctl terminate "$ID" org.dose.youtube
           xcrun simctl launch "$ID" org.dose.youtube -essai YES
-          photo 3-video 32
-          photo 4-petit-lecteur 30
-          photo 5-video-agrandie 30
-          photo 6-plein-ecran 28
-          photo 7-sortie 24
-          photo 8-recherche 22
-          photo 9-menu 20
+          D="$(xcrun simctl get_app_container "$ID" org.dose.youtube data)/Documents"
+          # va <ordre> <état attendu> <photo>
+          va() {
+            [ -z "$1" ] || echo "$1" > "$D/ordre"
+            for i in $(seq 60); do
+              sleep 2
+              if grep -qE "$2" "$D/etat" 2> /dev/null; then
+                photo "$3" 12
+                # Toujours vrai après la photo : rien n'a rebasculé tout seul.
+                if grep -qE "$2" "$D/etat"; then echo "OK : $3"; return 0; fi
+              fi
+            done
+            echo "::error::essai iPhone, $3 : $(cat "$D/etat")"
+            exit 1
+          }
+          va "" "page=/$" 2-depart
+          va "/watch?v=aqz-KE-bpKQ" "video=aqz.* plein=false couche=false barre=true" 3-video
+          va petit "petit=true .*page=/$" 4-petit-lecteur
+          va grand "video=aqz.* petit=false .*barre=true" 5-video-agrandie
+          va plein "plein=true couche=true barre=false" 6-plein-ecran
+          va sortie "plein=false couche=false barre=true" 7-sortie
+          va "/results?search_query=blender" "video= .*page=/results" 8-recherche
+          va menu "menu=true" 9-menu
           ouverte
       - uses: actions/upload-artifact@v4
         if: always()

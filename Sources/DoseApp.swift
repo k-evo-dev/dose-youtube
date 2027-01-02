@@ -252,14 +252,31 @@ struct MainView: View {
     #if DEBUG
     /// Essai sur GitHub : ouvre une vidéo, la met en petit, puis la remet en grand.
     private func rehearse() {
-        guard UserDefaults.standard.bool(forKey: "essai") else { return }
-        browser.openPage("/watch?v=aqz-KE-bpKQ")
-        DispatchQueue.main.asyncAfter(deadline: .now() + 40) { browser.minimize() }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 80) { browser.restore() }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 105) { browser.enterFull() }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 135) { browser.leaveFull() }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 155) { browser.openPage("/results?search_query=blender") }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 180) { menuOpen = true }
+        guard UserDefaults.standard.bool(forKey: "essai"),
+              let folder = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask).first else { return }
+        // Le script d'essai écrit un ordre, l'appli répond par son état, chaque seconde.
+        let order = folder.appendingPathComponent("ordre"), state = folder.appendingPathComponent("etat")
+        Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { _ in
+            MainActor.assumeIsolated {
+                if let text = try? String(contentsOf: order, encoding: .utf8) {
+                    try? FileManager.default.removeItem(at: order)
+                    switch text.trimmingCharacters(in: .whitespacesAndNewlines) {
+                    case "petit": browser.minimize()
+                    case "grand": browser.restore()
+                    case "plein": browser.enterFull()
+                    case "sortie": browser.leaveFull()
+                    case "menu": menuOpen = true
+                    case let page: menuOpen = false; browser.openPage(page)
+                    }
+                }
+                let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene
+                let lying = scene?.interfaceOrientation.isLandscape ?? false
+                let line = "video=\(browser.video) petit=\(browser.mini != nil) plein=\(browser.full) couche=\(lying)"
+                    + " barre=\(showsBar) charge=\(browser.loading) echec=\(browser.failed) menu=\(menuOpen)"
+                    + " page=\(browser.view.url?.path ?? "")"
+                try? line.write(to: state, atomically: true, encoding: .utf8)
+            }
+        }
     }
     #endif
 
