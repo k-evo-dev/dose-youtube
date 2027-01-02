@@ -145,6 +145,12 @@ struct MainView: View {
             .sheet(isPresented: $settings) { SettingsView().softFont() }
             .onChange(of: gate) { if $0 != nil { browser.leaveFull() } }
             .onChange(of: phase) { if $0 == .background { browser.leftScreen() } }
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in
+                browser.float(true)
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+                browser.float(false)
+            }
     }
 
     @ViewBuilder private var content: some View {
@@ -154,7 +160,7 @@ struct MainView: View {
                     TopBar(background: background, tooLong: tooLong) { settings = true }
                 }
                 ZStack(alignment: .top) {
-                    WebContainer(browser: browser, dark: dark)
+                    WebContainer(browser: browser, background: background, dark: dark)
                         .accessibilityHidden(gate != nil || browser.failed)
                     if browser.loading {
                         GeometryReader { geo in
@@ -272,7 +278,7 @@ struct MainView: View {
                 let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene
                 let lying = scene?.interfaceOrientation.isLandscape ?? false
                 let line = "video=\(browser.video) petit=\(browser.mini != nil) plein=\(browser.full) couche=\(lying)"
-                    + " barre=\(showsBar) charge=\(browser.loading) echec=\(browser.failed) menu=\(menuOpen)"
+                    + " barre=\(showsBar) charge=\(browser.loading) echec=\(browser.failed) attente=\(browser.stage.waiting) menu=\(menuOpen)"
                     + " page=\(browser.view.url?.path ?? "")"
                 try? line.write(to: state, atomically: true, encoding: .utf8)
             }

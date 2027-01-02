@@ -86,7 +86,7 @@ const I = {
   back: ic("M15 5L8 12l7 7"), play: ic("M8 5l11 7-11 7z"), check: ic("M5 12.500l4.500 4.500L19 7.500"),
   gear: ic("M4 7h9M17 7h3M4 17h3M11 17h9M13 7a2 2 0 1 0 4 0a2 2 0 1 0-4 0M7 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0")
 };
-const D = "M70,0C128.8,0 140,8 140,50C140,92 128.8,100 70,100C11.2,100 0,92 0,50C0,8 11.2,0 70,0Z";
+const D = "M27,0H113A27,27 0 0 1 140,27V73A27,27 0 0 1 113,100H27A27,27 0 0 1 0,73V27A27,27 0 0 1 27,0Z";
 const dose = (pct, w) => `<svg viewBox="0 0 140 100" style="width:${w}px;flex:none"><clipPath id="d"><path d="${D}"/></clipPath>
   <g clip-path="url(#d)"><path fill="#4A4A4A" d="M0 0h140v100H0z"/><path fill="#E6002E" d="M0 ${100 - pct}h140v100H0z"/></g></svg>`;
 const snail = () => dose(0, 112), sleeper = dose(30, 112);
@@ -114,7 +114,7 @@ const view = new URLSearchParams(location.search).get("vue") || "youtube";
 if (view === "icone") {
   document.body.innerHTML = `<svg viewBox="0 0 1024 1024" style="display:block;width:100vw;height:100vh">
     <path fill="#0F0F0F" d="M0 0h1024v1024H0z"/>
-    <path fill="#FF0033" d="M512,254C816.08,254 874,295.28 874,512C874,728.72 816.08,770 512,770C207.92,770 150,728.72 150,512C150,295.28 207.92,254 512,254Z"/>
+    <path fill="#FF0033" d="M290,254H734A140,140 0 0 1 874,394V630A140,140 0 0 1 734,770H290A140,140 0 0 1 150,630V394A140,140 0 0 1 290,254Z"/>
     <path fill="#fff" d="M436 404L636 512 436 620z" stroke="#fff" stroke-width="20" stroke-linejoin="round"/></svg>`;
 } else if (view === "youtube") {
   const a = [1015, 824, "Trois jours à pied dans la vallée", "Tom marche • 48 k vues • il y a 2 jours", "18:42"], b = [1039, 250, "La cascade que personne ne connaît", "Noé Photo • 12 k vues • il y a 5 heures", "9:07"],

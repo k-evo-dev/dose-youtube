@@ -52,6 +52,7 @@ echo '<?xml version="1.0" encoding="utf-8"?><map><boolean name="welcomed" value=
 adb push dose.xml /data/local/tmp/dose.xml
 adb shell "run-as $APP sh -c 'mkdir -p shared_prefs && cat /data/local/tmp/dose.xml > shared_prefs/dose.xml'"
 adb shell am start -W -n $APP/.MainActivity
+photo 0-chargement 1
 photo 2-youtube 30
 etat accueil
 voit "À regarder plus tard" "barre du bas"
@@ -102,6 +103,22 @@ sleep 12
 etat "glissement de la barre" | tee captures/barre.txt
 grep -q "list=WL" captures/barre.txt || rate "la pastille ne suit pas le doigt"
 echo "OK : pastille glissée"
+# Hors de l'appli, la vidéo flotte. YouTube ne lit rien ici : on annonce nous-mêmes une vidéo en lecture.
+ecran
+adb shell am start -W -a android.intent.action.VIEW -d "https://www.youtube.com/watch?v=aqz-KE-bpKQ" -n $APP/.MainActivity > /dev/null
+sleep 12
+commande "lecture hors de l'appli" "code:doseAndroid.postMessage(JSON.stringify({type:'page',path:'/watch',address:'/watch?v=aqz-KE-bpKQ',video:'aqz-KE-bpKQ',background:true,stopped:false}))" || true
+sleep 2
+adb shell input keyevent HOME
+photo 10-flottante 6
+adb logcat -d -s Dose | grep -q "vidéo flottante true" || rate "la vidéo ne flotte pas"
+etat flottante
+adb shell am start -W -n $APP/.MainActivity > /dev/null
+sleep 6
+adb logcat -d -s Dose | grep -q "vidéo flottante false" || rate "la vidéo flottante reste"
+etat "retour de la vidéo flottante"
+voit "À regarder plus tard" "retour dans l'appli"
+echo "OK : vidéo flottante"
 touche "Abonnements, historique et listes"
 photo 8-menu 3
 voit 'text="Historique"' "menu"

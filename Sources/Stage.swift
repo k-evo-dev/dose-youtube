@@ -10,6 +10,11 @@ final class Stage: UIView {
     /// La vidéo du petit lecteur est en pause.
     var stopped = false { didSet { drawToggle() } }
 
+    /// L'accueil se charge : des cartes vides le cachent, sous le petit lecteur.
+    var waiting = false { didSet { if waiting != oldValue { drawWaiting() } } }
+    private let skeleton = Skeleton()
+    private var patience: DispatchWorkItem?
+
     private var main: WKWebView?
     private var mini: WKWebView?
     private let controls = UIView()
@@ -42,6 +47,27 @@ final class Stage: UIView {
         UIImage(systemName: name, withConfiguration: UIImage.SymbolConfiguration(pointSize: 14, weight: .bold))
     }
 
+    func paint(background: UIColor, dark: Bool) { skeleton.paint(background: background, dark: dark) }
+
+    private func drawWaiting() {
+        patience?.cancel()
+        if waiting {
+            skeleton.alpha = 1
+            skeleton.frame = bounds
+            if let main { insertSubview(skeleton, aboveSubview: main) }
+            // Si la page ne répond jamais, on la montre quand même.
+            let end = DispatchWorkItem { [weak self] in self?.waiting = false }
+            patience = end
+            DispatchQueue.main.asyncAfter(deadline: .now() + 12, execute: end)
+        } else {
+            UIView.animate(withDuration: 0.25) {
+                self.skeleton.alpha = 0
+            } completion: { _ in
+                if !self.waiting { self.skeleton.removeFromSuperview() }
+            }
+        }
+    }
+
     private func drawToggle() {
         toggle.setImage(Self.symbol(stopped ? "play.fill" : "pause.fill"), for: .normal)
         toggle.accessibilityLabel = stopped ? "Lire" : "Pause"
@@ -69,6 +95,7 @@ final class Stage: UIView {
             // La page qui s'agrandit passe au-dessus de celle qui part.
             bringSubviewToFront(newMain)
         }
+        if waiting { insertSubview(skeleton, aboveSubview: newMain) }
         let animated = window != nil && !UIAccessibility.isReduceMotionEnabled
         UIView.animate(withDuration: animated ? 0.28 : 0, delay: 0, options: .curveEaseOut) {
             self.place()
@@ -85,6 +112,7 @@ final class Stage: UIView {
 
     private func place() {
         guard bounds.width > 0 else { return }
+        skeleton.frame = bounds
         if let main {
             main.transform = .identity
             main.frame = bounds

@@ -59,6 +59,7 @@ jobs:
           xcrun simctl terminate "$ID" org.dose.youtube
           xcrun simctl spawn "$ID" defaults write org.dose.youtube welcomed -bool true
           xcrun simctl launch "$ID" org.dose.youtube
+          photo 1-chargement 2
           photo 2-youtube 60
           ouverte
           xcrun simctl terminate "$ID" org.dose.youtube
@@ -93,7 +94,7 @@ jobs:
           name: captures
           path: captures
       - if: always()
-        run: bash .github/vignettes.sh captures/2*.png captures/3*.png captures/4*.png captures/5*.png
+        run: bash .github/vignettes.sh captures/1-ch*.png captures/2*.png captures/3*.png captures/4*.png captures/5*.png
       - if: always()
         run: bash .github/vignettes.sh captures/6*.png captures/7*.png captures/8*.png captures/9*.png
 
@@ -149,9 +150,9 @@ jobs:
       - if: always()
         run: sudo apt-get install -yqq imagemagick > /dev/null
       - if: always()
-        run: bash .github/vignettes.sh captures/1*.png captures/2*.png captures/3*.png captures/4*.png
+        run: bash .github/vignettes.sh captures/0*.png captures/2*.png captures/3*.png captures/4*.png
       - if: always()
-        run: bash .github/vignettes.sh captures/6*.png captures/8*.png captures/9*.png
+        run: bash .github/vignettes.sh captures/6*.png captures/8*.png captures/9*.png captures/10*.png
 
   # Met les deux applis et le manuel sur la page de téléchargement, si tout a marché.
   publier:

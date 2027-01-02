@@ -2,8 +2,15 @@ package org.dose.youtube;
 
 import android.animation.ValueAnimator;
 import android.app.Activity;
+import android.app.PendingIntent;
+import android.app.PictureInPictureParams;
+import android.app.RemoteAction;
+import android.content.BroadcastReceiver;
+import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.pm.ActivityInfo;
+import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
 import android.graphics.Bitmap;
@@ -11,6 +18,7 @@ import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.Rect;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.Icon;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -18,6 +26,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 import android.util.Patterns;
+import android.util.Rational;
 import android.view.Gravity;
 import android.view.GestureDetector;
 import android.view.MotionEvent;
@@ -38,6 +47,7 @@ import android.widget.TextView;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URL;
+import java.util.Collections;
 import java.util.Scanner;
 import java.util.regex.Matcher;
 import org.json.JSONObject;
@@ -109,6 +119,19 @@ public class MainActivity extends Activity implements Page.Listener {
     private boolean full, wide, laid;
     /** Choisi dans le lecteur : la vidéo continue hors de l'appli. */
     private boolean background;
+    /** La vidéo flotte au-dessus des autres applis. */
+    private boolean floating;
+    /** La vidéo flottante vient de disparaître : agrandie ou fermée, on le saura juste après. */
+    private boolean leaving;
+    private boolean started;
+    private String floatKey = "";
+    private static final String TOGGLE = "org.dose.youtube.TOGGLE";
+    private final BroadcastReceiver toggled = new BroadcastReceiver() {
+        @Override
+        public void onReceive(Context context, Intent intent) { playingPage().run("toggle()"); }
+    };
+    private Skeleton skeleton;
+    private boolean waiting = true;
     private OrientationEventListener tilt;
     private int orientation;
     private View fullscreen;
@@ -142,8 +165,11 @@ public class MainActivity extends Activity implements Page.Listener {
         };
         page = new Page(this, script, this);
         stage.addView(page, 0, fill());
+        if (Build.VERSION.SDK_INT >= 33) registerReceiver(toggled, new IntentFilter(TOGGLE), Context.RECEIVER_NOT_EXPORTED);
+        else registerReceiver(toggled, new IntentFilter(TOGGLE));
         String link = linkIn(getIntent());
         refresh();
+        hold(link == null || state != null);
         page.open(link != null && state == null ? link : "/");
         if (!store.on("welcomed")) showWelcome();
     }
@@ -156,6 +182,7 @@ public class MainActivity extends Activity implements Page.Listener {
             return;
         }
         shown = true;
+        leaving = false;
         stopService(new Intent(this, PlayService.class));
         tilt.enable();
         page.onResume();
@@ -194,8 +221,22 @@ public class MainActivity extends Activity implements Page.Listener {
     }
 
     @Override
+    protected void onStart() {
+        super.onStart();
+        started = true;
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        started = false;
+        if (leaving) halt();
+    }
+
+    @Override
     protected void onDestroy() {
         super.onDestroy();
+        unregisterReceiver(toggled);
         clock.removeCallbacks(tick);
         stopService(new Intent(this, PlayService.class));
         page.destroy();
@@ -217,6 +258,7 @@ public class MainActivity extends Activity implements Page.Listener {
     @Override
     public void onConfigurationChanged(Configuration next) {
         super.onConfigurationChanged(next);
+        if (floating || isInPictureInPictureMode()) return; // la petite fenêtre est toujours « couchée »
         // Seulement quand le téléphone vient de se coucher : en sortant du plein écran, Android annonce
         // d'abord d'autres changements, écran encore couché, et le plein écran revenait aussitôt.
         boolean turned = next.orientation != orientation;
@@ -290,7 +332,7 @@ public class MainActivity extends Activity implements Page.Listener {
         top.addView(hourglass, new LinearLayout.LayoutParams(dp(36), dp(38)));
         top.addView(new View(this), new LinearLayout.LayoutParams(0, 1, 1));
         ImageButton settings = Ui.round(this, R.drawable.ic_settings, "Réglages",
-            view -> startActivity(new Intent(this, SettingsActivity.class)));
+            view -> startActivity(new Intent(this, SettingsActivity.class).addFlags(Intent.FLAG_ACTIVITY_NO_USER_ACTION)));
         settings.setTag("encre");
         avatar = Ui.round(this, R.drawable.ic_person, "Mon profil YouTube", view -> open("/feed/library"));
         avatar.setTag("encre");
@@ -301,8 +343,10 @@ public class MainActivity extends Activity implements Page.Listener {
 
         stage = new FrameLayout(this);
         screen.addView(stage, new LinearLayout.LayoutParams(LayoutParams.MATCH_PARENT, 0, 1));
+        skeleton = new Skeleton(this);
+        skeleton.setVisibility(View.GONE);
         stage.addOnLayoutChangeListener((view, l, t, r, b, ol, ot, or, ob) -> {
-            if (r - l != or - ol || b - t != ob - ot) placeMini(1);
+            if (r - l != or - ol || b - t != ob - ot) placeMini(floating ? 0 : 1);
         });
         buildControls();
         progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
@@ -351,6 +395,7 @@ public class MainActivity extends Activity implements Page.Listener {
         int back = store.background();
         root.setBackgroundColor(back);
         top.setBackgroundColor(back);
+        skeleton.paint(back, Ui.isLight(back));
         minutes.setTextColor(ink());
         for (int i = 0; i < top.getChildCount(); i++) {
             View child = top.getChildAt(i);
@@ -484,7 +529,7 @@ public class MainActivity extends Activity implements Page.Listener {
     private void refresh() {
         if (page == null) return;
         String now = gateNow();
-        boolean stopped = now.equals("night") || now.equals("time") || !shown && !listening() || welcome != null;
+        boolean stopped = now.equals("night") || now.equals("time") || !shown && !floating && !listening() || welcome != null;
         String next = store.config(finishing(), stopped);
         if (!next.equals(config)) {
             config = next;
@@ -507,12 +552,31 @@ public class MainActivity extends Activity implements Page.Listener {
         hourglass.setVisibility(store.on("warnLong") && now.isEmpty() && rest >= 0 && playing().left > rest ? View.VISIBLE : View.GONE);
         boolean single = reel && store.text("reels").equals("single") && now.isEmpty();
         failure.setVisibility(failed && now.isEmpty() ? View.VISIBLE : View.GONE);
-        boolean showsBar = now.isEmpty() && !single && !failed && !signingIn && !covered && !full;
+        boolean showsBar = now.isEmpty() && !single && !failed && !signingIn && !covered && !full && !floating;
         bar.setVisibility(showsBar ? View.VISIBLE : View.GONE);
         drawBar();
         int over = now.isEmpty() && !failed ? View.VISIBLE : View.INVISIBLE;
-        controls.setVisibility(mini != null ? over : View.GONE);
+        controls.setVisibility(mini != null && !floating ? over : View.GONE);
+        prepareFloat();
     }
+
+    /** L'accueil se charge : des cartes vides le cachent, sous le petit lecteur. */
+    private void hold(boolean on) {
+        waiting = on;
+        clock.removeCallbacks(patience);
+        skeleton.animate().cancel();
+        if (on) {
+            stage.removeView(skeleton);
+            stage.addView(skeleton, stage.indexOfChild(page) + 1, fill());
+            skeleton.setAlpha(1);
+            skeleton.setVisibility(View.VISIBLE);
+            // Si la page ne répond jamais, on la montre quand même.
+            clock.postDelayed(patience, 12000);
+        } else if (skeleton.getVisibility() == View.VISIBLE) {
+            skeleton.animate().alpha(0).setDuration(250).withEndAction(() -> skeleton.setVisibility(View.GONE)).start();
+        }
+    }
+    private final Runnable patience = () -> hold(false);
 
     private void showGate(String next) {
         gate = next;
@@ -659,6 +723,7 @@ public class MainActivity extends Activity implements Page.Listener {
                 noVideo = message.optBoolean("noVideo");
                 later = message.optBoolean("later");
                 covered = message.optBoolean("covered");
+                if (waiting != message.optBoolean("waiting")) hold(!waiting);
                 if (video.isEmpty()) lastList = message.optString("address", "/");
                 else closeMini(); // une autre vidéo est ouverte
                 break;
@@ -681,7 +746,10 @@ public class MainActivity extends Activity implements Page.Listener {
         failed = false;
         signingIn = Page.isSignIn(url);
         // Sur YouTube, c'est dose.js qui donne l'adresse. Ailleurs (connexion), elle vient d'ici.
-        if (signingIn) forgetPage(url.getPath() == null ? "/" : url.getPath());
+        if (signingIn) {
+            forgetPage(url.getPath() == null ? "/" : url.getPath());
+            hold(false);
+        }
         refresh();
     }
 
@@ -689,6 +757,7 @@ public class MainActivity extends Activity implements Page.Listener {
     public void onFailed(Page from) {
         if (from != page) return;
         failed = true;
+        hold(false);
         refresh();
     }
 
@@ -746,6 +815,70 @@ public class MainActivity extends Activity implements Page.Listener {
     /** Une vidéo continue hors de l'appli. */
     private boolean listening() {
         return background && !shown && !playing().video.isEmpty() && !playing().stopped;
+    }
+
+    private Page playingPage() { return main.video.isEmpty() && mini != null ? mini : page; }
+
+    // --- Vidéo flottante, hors de l'appli ---
+
+    private boolean canFloat() {
+        return background && !playing().video.isEmpty() && !playing().stopped && gate.isEmpty() && welcome == null
+            && getPackageManager().hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE);
+    }
+
+    private PictureInPictureParams floatParams(boolean can) {
+        boolean stopped = playing().stopped;
+        String label = stopped ? "Lire" : "Pause";
+        RemoteAction action = new RemoteAction(Icon.createWithResource(this, stopped ? R.drawable.ic_play : R.drawable.ic_pause),
+            label, label, PendingIntent.getBroadcast(this, 0, new Intent(TOGGLE).setPackage(getPackageName()), PendingIntent.FLAG_IMMUTABLE));
+        PictureInPictureParams.Builder params = new PictureInPictureParams.Builder()
+            .setAspectRatio(new Rational(16, 9)).setActions(Collections.singletonList(action));
+        if (Build.VERSION.SDK_INT >= 31) params.setAutoEnterEnabled(can);
+        return params.build();
+    }
+
+    /** Prévient Android à l'avance : il fera flotter la vidéo dès que l'appli quitte l'écran. */
+    private void prepareFloat() {
+        boolean can = canFloat();
+        String key = can + " " + playing().stopped;
+        if (key.equals(floatKey) || !can && !floating && floatKey.isEmpty()) return;
+        floatKey = key;
+        setPictureInPictureParams(floatParams(can));
+    }
+
+    @Override
+    protected void onUserLeaveHint() {
+        super.onUserLeaveHint();
+        if (Build.VERSION.SDK_INT < 31 && canFloat()) enterPictureInPictureMode(floatParams(true));
+    }
+
+    @Override
+    public void onPictureInPictureModeChanged(boolean on, Configuration next) {
+        super.onPictureInPictureModeChanged(on, next);
+        log("vidéo flottante " + on);
+        floating = on;
+        leaving = !on;
+        top.setVisibility(on || full ? View.GONE : View.VISIBLE);
+        if (on) {
+            banner.setVisibility(View.GONE);
+            hold(false);
+            if (moving != null) moving.cancel();
+        }
+        // Seulement la vidéo dans la petite fenêtre. En plein écran, c'est déjà le cas.
+        if (mini == null && !full) page.run("mini(" + on + ")");
+        placeMini(on ? 0 : 1);
+        refresh();
+        if (!on && !started) halt();
+    }
+
+    /** La vidéo flottante a été fermée : elle s'arrête. */
+    private void halt() {
+        leaving = false;
+        playing().stopped = true;
+        playingPage().run("halt()");
+        clock.removeCallbacks(tick);
+        stopService(new Intent(this, PlayService.class));
+        refresh();
     }
 
     // --- Plein écran ---
@@ -852,6 +985,7 @@ public class MainActivity extends Activity implements Page.Listener {
         forgetPage("/");
         config = "";
         refresh();
+        hold(lastList.equals("/") || lastList.startsWith("/feed/subscriptions"));
         page.open(lastList);
         slide(0, 1);
     }
@@ -862,6 +996,7 @@ public class MainActivity extends Activity implements Page.Listener {
         page = mini;
         mini = null;
         failed = signingIn = false;
+        hold(false);
         forgetPage("/watch");
         main = small;
         small = new Playing();

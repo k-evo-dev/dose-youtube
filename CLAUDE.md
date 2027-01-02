@@ -11,15 +11,17 @@ Répondre en français, simplement. Version YouTube de Dose Instagram (dossier v
 - Un sponsor est sauté seulement si la lecture arrive dessus, pas si on touche l'intérieur sur la barre.
 - Petit lecteur : glisser la vidéo vers le bas. Deux pages web (`Sources/Stage.swift`), car YouTube réutilise son lecteur pour les aperçus des listes.
 - Réglages et photo de profil discrets, en haut.
-- Couleurs : rouge et noir. Logo très proche de celui de YouTube (écran rouge un peu plus rond et ovale que l'original, surtout pas en D ; triangle blanc, fond noir).
+- Couleurs : rouge et noir. Logo proche de celui de YouTube, sans le copier (marque déposée) : rectangle rouge aux bords arrondis (rayon 27 % de la hauteur), pas ovale ni en D ; triangle blanc, fond noir.
 
 - La pastille rouge de la barre se glisse au doigt d'une icône à l'autre (menu compris) ; toucher marche aussi. Le menu est un panneau à nous, car SwiftUI ne sait pas ouvrir un `Menu` tout seul.
 - Pas de bleu, police ronde (SF Rounded, Nunito sur Android), pas de thèmes en haut, pas d'offres Premium, pas de texte sous un Short seul.
 - Plein écran fait par `dose.js` (`setFull`), pas par iOS : celui d'iOS met en pause en sortant et cache les couleurs de la barre.
-- Changement de page par `__dose.go` (sans recharger). L'aperçu d'une liste compte après 15 s.
+- Changement de page par `__dose.go` (sans recharger). L'aperçu d'une liste ne compte jamais, et `dose.js` n'envoie pas ses statistiques de lecture à YouTube : il n'entre pas dans l'historique.
 - Menu du milieu : logos rouges, écriture blanche, fond toujours sombre.
 - Roue de YouTube cachée dans le lecteur (elle fait double emploi). Mode ambiant toujours activé : cookie `PREF`, `f7`, bit 0x40.
-- Historique et À regarder plus tard : glisser à gauche supprime, par le menu trois points de YouTube. Jamais essayé avec un compte.
+- Historique et À regarder plus tard : glisser à gauche supprime, par le menu trois points de YouTube. Marche avec le compte de l'utilisateur. Aucun message après, sauf si ça échoue.
+- Hors de l'appli, la vidéo flotte (image dans l'image), si l'icône du petit écran est activée dans le lecteur. iPhone : `__dose.float`, appelé juste avant de quitter l'écran. Android : `prepareFloat`.
+- Rond de la barre rouge, et le rouge s'arrête pile au rond. Chargement de l'accueil : `Skeleton`, piloté par `waiting` (`dose.js`).
 - Son activé une fois dans une liste : gardé pour les suivantes. Sauf la musique : YouTube n'y met pas de bouton son et la garde muette.
 - Sur GitHub, présenter les fonctions simplement, sans dire que ce sont des modifications.
 - Téléchargement de vidéos : pas fait, YouTube l'interdit et il faudrait contourner sa protection.

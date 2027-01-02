@@ -117,7 +117,7 @@ struct SettingsView: View {
         } header: {
             Text("Accueil et vidéos")
         } footer: {
-            Text("Les passages sponsorisés viennent de la communauté SponsorBlock (sponsor.ajay.app). Touche un passage rouge sur la barre pour le regarder quand même. Dans le lecteur, le casque garde la vidéo hors de l’appli. Sans suggestions, Dose s’ouvre sur tes abonnements.")
+            Text("Les passages sponsorisés viennent de la communauté SponsorBlock (sponsor.ajay.app). Touche un passage rouge sur la barre pour le regarder quand même. Dans le lecteur, l’icône du petit écran garde la vidéo visible hors de l’appli. Sans suggestions, Dose s’ouvre sur tes abonnements.")
         }
     }
 

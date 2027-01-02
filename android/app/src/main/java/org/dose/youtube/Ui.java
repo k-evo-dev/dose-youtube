@@ -158,15 +158,9 @@ final class Ui {
 
         @Override
         protected void onSizeChanged(int width, int height, int oldWidth, int oldHeight) {
-            // Un écran arrondi, presque ovale. Même calcul sur iPhone.
-            float w = width, h = height, x = w / 2, y = h / 2, far = 0.92f, near = 0.08f;
+            // Un écran aux bords arrondis. Mêmes proportions sur iPhone.
             shape.reset();
-            shape.moveTo(x, 0);
-            shape.cubicTo(w * far, 0, w, h * near, w, y);
-            shape.cubicTo(w, h * far, w * far, h, x, h);
-            shape.cubicTo(w * near, h, 0, h * far, 0, y);
-            shape.cubicTo(0, h * near, w * near, 0, x, 0);
-            shape.close();
+            shape.addRoundRect(0, 0, width, height, height * 0.27f, height * 0.27f, Path.Direction.CW);
         }
 
         @Override

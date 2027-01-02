@@ -16,15 +16,16 @@ Photos : picsum.photos (Unsplash). Police sur Android : Nunito (licence OFL).
 
 - Shorts : tout bloquer, un seul à la fois, ou ne rien bloquer.
 - Limite de temps et de vidéos par jour. Une vidéo compte après 3 secondes de lecture,
-  ou après 15 secondes d'aperçu dans une liste.
+  seulement si tu l'as ouverte. Les aperçus des listes ne comptent pas et n'entrent pas dans l'historique.
 - Rallonge de 5 minutes, une fois par jour. Blocage de nuit.
 - La vidéo en cours peut se finir quand le temps est écoulé. Un sablier prévient si elle est trop longue.
 - Pubs enlevées, dans les listes et dans les vidéos. Passages sponsorisés sautés (SponsorBlock).
 - Commentaires masqués, vidéos masquées selon tes mots ou tes chaînes.
 - Suggestions gardées, ou masquées si tu veux.
 - Dans le lecteur : enchaîner ou boucle, vitesse de x1 à x3, qualité au choix (MAX = 1440p), temps restant,
-  lecture en arrière-plan (le casque). Glisser vers le haut : plein écran.
+  vidéo flottante hors de l'appli (l'icône du petit écran). Glisser vers le haut : plein écran.
 - Barre de lecture rouge sur toute la vidéo, chapitres compris. Passages sponsorisés repérés en rouge très foncé.
+- Des cartes animées pendant que l'accueil se charge.
 - Mode ambiant toujours activé autour de la vidéo.
 - Un signet à côté de chaque vidéo l'enregistre dans À regarder plus tard.
 - Dans l'historique et À regarder plus tard : glisse une vidéo vers la gauche pour la supprimer.

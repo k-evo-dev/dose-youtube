@@ -32,24 +32,10 @@ extension Color {
     }
 }
 
-/// Le logo de Dose : un écran arrondi, presque ovale.
+/// Le logo de Dose : un écran aux bords arrondis. Mêmes proportions sur Android.
 struct LogoShape: Shape {
     func path(in rect: CGRect) -> Path {
-        // Un peu plus rond que le logo de YouTube. Même calcul sur Android.
-        let (x, y) = (rect.width / 2 * 0.84, rect.height / 2 * 0.84)
-        let (mid, center) = (rect.midX, rect.midY)
-        var path = Path()
-        path.move(to: CGPoint(x: mid, y: rect.minY))
-        path.addCurve(to: CGPoint(x: rect.maxX, y: center),
-                      control1: CGPoint(x: mid + x, y: rect.minY), control2: CGPoint(x: rect.maxX, y: center - y))
-        path.addCurve(to: CGPoint(x: mid, y: rect.maxY),
-                      control1: CGPoint(x: rect.maxX, y: center + y), control2: CGPoint(x: mid + x, y: rect.maxY))
-        path.addCurve(to: CGPoint(x: rect.minX, y: center),
-                      control1: CGPoint(x: mid - x, y: rect.maxY), control2: CGPoint(x: rect.minX, y: center + y))
-        path.addCurve(to: CGPoint(x: mid, y: rect.minY),
-                      control1: CGPoint(x: rect.minX, y: center - y), control2: CGPoint(x: mid - x, y: rect.minY))
-        path.closeSubpath()
-        return path
+        RoundedRectangle(cornerRadius: rect.height * 0.27, style: .continuous).path(in: rect)
     }
 }
 

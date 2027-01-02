@@ -79,8 +79,8 @@ final class Browser: NSObject, ObservableObject {
         // Sinon YouTube démarre sans le son, avec un gros bouton blanc.
         config.mediaTypesRequiringUserActionForPlayback = []
         config.preferences.isElementFullscreenEnabled = true
-        // Hors de l'appli, le temps ne serait plus compté.
-        config.allowsPictureInPictureMediaPlayback = false
+        // Une vidéo peut flotter hors de l'appli, si c'est choisi dans le lecteur.
+        config.allowsPictureInPictureMediaPlayback = true
         // Sans ce suffixe, le site ne reconnaît pas toujours Safari.
         config.applicationNameForUserAgent = "Version/17.0 Mobile/15E148 Safari/604.1"
         return WKWebView(frame: .zero, configuration: config)
@@ -173,9 +173,18 @@ final class Browser: NSObject, ObservableObject {
         if background { try? session.setActive(true) }
     }
 
+    private var playingPage: WKWebView { video.isEmpty ? mini ?? view : view }
+
+    /// Juste avant de quitter l'écran (`true`), la vidéo se met à flotter. Au retour, elle reprend sa place.
+    /// Ce code compte comme un geste de l'utilisateur : sinon iOS refuserait.
+    func float(_ on: Bool) {
+        guard background else { return }
+        playingPage.evaluateJavaScript("window.__dose && window.__dose.float(\(on)); null", completionHandler: nil)
+    }
+
     /// L'appli quitte l'écran. iOS coupe la vidéo : on la relance si c'est demandé.
     func leftScreen() {
-        let page = video.isEmpty ? mini ?? view : view
+        let page = playingPage
         guard background else { return page.pauseAllMediaPlayback() }
         for delay in [0.1, 0.6, 1.5] {
             DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
@@ -252,11 +261,13 @@ final class Browser: NSObject, ObservableObject {
         left = 0
         stopped = true
         full = false
+        stage.waiting = false
     }
 
     func open(_ url: URL) {
         failed = false
         lastURL = url
+        stage.waiting = Browser.isYouTube(url) && ["", "/", "/feed/subscriptions"].contains(url.path)
         view.load(URLRequest(url: url))
     }
 
@@ -340,6 +351,7 @@ final class Browser: NSObject, ObservableObject {
         guard error.domain == NSURLErrorDomain, error.code != NSURLErrorCancelled else { return }
         if let url = error.userInfo[NSURLErrorFailingURLErrorKey] as? URL { lastURL = url }
         failed = true
+        stage.waiting = false
     }
 }
 
@@ -361,6 +373,7 @@ extension Browser: WKScriptMessageHandler {
             ended = body["ended"] as? Bool ?? false
             stopped = body["stopped"] as? Bool ?? true
             background = body["background"] as? Bool ?? false
+            stage.waiting = body["waiting"] as? Bool ?? false
             if video.isEmpty {
                 lastList = body["address"] as? String ?? "/"
             } else {
@@ -454,6 +467,7 @@ extension Browser: WKNavigationDelegate, WKUIDelegate {
 
 struct WebContainer: UIViewRepresentable {
     let browser: Browser
+    let background: Color
     let dark: Bool
 
     func makeUIView(context: Context) -> Stage { browser.stage }
@@ -461,5 +475,6 @@ struct WebContainer: UIViewRepresentable {
     func updateUIView(_ view: Stage, context: Context) {
         // Le site de YouTube suit ce réglage pour passer en clair ou en sombre.
         view.overrideUserInterfaceStyle = dark ? .dark : .light
+        view.paint(background: UIColor(background), dark: dark)
     }
 }
