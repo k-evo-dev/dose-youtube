@@ -5,6 +5,16 @@ const block = { reels: "block", ads: true, suggestions: false };
 const single = { ...block, reels: "single" }, all = { reels: "all", ads: false, suggestions: false };
 const calm = { ...block, suggestions: true };
 
+assert.equal(d.withAmbient("f6=40000000&tz=Europe.Paris&f7=140"), "f6=40000000&tz=Europe.Paris&f7=100");
+assert.equal(d.withAmbient("f7=40"), "f7=0");
+assert.equal(d.withAmbient("f6=40000000&f7=100"), null);
+assert.equal(d.withAmbient("tz=Europe.Paris"), null);
+assert.ok(d.isRemove("Supprimer de l'historique des vidéos regardées"));
+assert.ok(d.isRemove("Supprimer de la playlist À regarder plus tard"));
+assert.ok(d.isRemove("Retirer de l’historique"));
+assert.ok(d.isRemove("Remove from Watch later"));
+assert.ok(!d.isRemove("Effacer tout l'historique"));
+assert.ok(!d.isRemove("Enregistrer dans À regarder plus tard"));
 assert.equal(d.redirect("/shorts/", block, null), "/");
 assert.equal(d.redirect("/shorts/AbC-1_", block, null), "/");
 assert.equal(d.redirect("/shorts/AbC", calm, null), "/feed/subscriptions");

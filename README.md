@@ -24,12 +24,16 @@ Photos : picsum.photos (Unsplash). Police sur Android : Nunito (licence OFL).
 - Suggestions gardées, ou masquées si tu veux.
 - Dans le lecteur : enchaîner ou boucle, vitesse de x1 à x3, qualité au choix (MAX = 1440p), temps restant,
   lecture en arrière-plan (le casque). Glisser vers le haut : plein écran.
+- Barre de lecture rouge sur toute la vidéo, chapitres compris. Passages sponsorisés repérés en rouge très foncé.
+- Mode ambiant toujours activé autour de la vidéo.
 - Un signet à côté de chaque vidéo l'enregistre dans À regarder plus tard.
+- Dans l'historique et À regarder plus tard : glisse une vidéo vers la gauche pour la supprimer.
+- Dans l'accueil, active le son une fois : il reste activé pour les vidéos suivantes. Coupe-le, il reste coupé.
 - Petit lecteur : glisse la vidéo vers le bas, elle continue dans un coin pendant que tu navigues.
 - Thème clair, sombre ou couleur au choix, images en noir et blanc.
 - Temps restant à l'écran et bilan de la semaine, gardés sur le téléphone.
 
-En bas : Accueil, menu (abonnements, historique, J’aime, playlists), À regarder plus tard. Le profil s'ouvre avec ta photo, en haut.
+En bas, des icônes qui suivent ton doigt : Accueil, menu (abonnements, historique, J’aime, playlists), À regarder plus tard. Le profil s'ouvre avec ta photo, en haut.
 La barre est en Liquid Glass à partir d'iOS 26, en verre dépoli avant (iOS 16 minimum). Sur Android, elle est translucide.
 
 ## Construire soi-même

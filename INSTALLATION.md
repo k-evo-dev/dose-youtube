@@ -3,6 +3,17 @@
 **Deux fichiers différents :** le fichier `.ipa` est **seulement pour iPhone**, le fichier `.apk` est **seulement pour Android**.
 Les deux sont gratuits, sur la [page de téléchargement](https://github.com/k-evo-dev/dose-youtube/releases/latest). N'installe que ceux de cette page.
 
+## Ce que fait Dose
+
+- Shorts bloqués, limite de temps et de vidéos par jour, blocage de nuit.
+- Pubs enlevées et passages sponsorisés sautés.
+- Lecteur : boucle, vitesse de x1 à x3, qualité jusqu'à 1440p, temps restant, lecture en arrière-plan, mode ambiant.
+- Barre de lecture rouge sur toute la vidéo, chapitres compris.
+- Petit lecteur en glissant vers le bas, plein écran en glissant vers le haut.
+- Glisse une vidéo vers la gauche pour la supprimer de l'historique ou d'À regarder plus tard.
+- Active le son une fois dans l'accueil : il reste activé pour les vidéos suivantes.
+- Un signet pour enregistrer une vidéo dans À regarder plus tard, d'un seul toucher.
+
 ## iPhone (iOS 16 ou plus récent)
 
 Il faut un ordinateur (Windows ou Mac), un câble et **ton propre** compte Apple, même gratuit.

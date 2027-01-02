@@ -188,7 +188,11 @@ struct GlassBar: View {
                     browser.openPage(page.address)
                     forgetAsked()
                 } label: {
-                    Label(page.name, systemImage: page.icon)
+                    Label {
+                        Text(page.name).foregroundColor(.white)
+                    } icon: {
+                        Image(systemName: page.icon).foregroundColor(.accent)
+                    }
                         .font(.body.weight(.medium))
                         .frame(maxWidth: .infinity, minHeight: 48, alignment: .leading)
                         .contentShape(Rectangle())
@@ -196,11 +200,12 @@ struct GlassBar: View {
                 .buttonStyle(.plain)
             }
         }
-        .foregroundColor(.primary)
         .padding(.horizontal, 20)
         .padding(.vertical, 8)
         .frame(width: 250)
-        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+        // Toujours sombre : logos rouges et écriture blanche restent lisibles en thème clair.
+        .background(Color.coal.opacity(0.88), in: RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 26, style: .continuous))
         .shadow(color: .black.opacity(0.2), radius: 18, y: 8)
         .transition(.scale(scale: 0.9, anchor: .bottom).combined(with: .opacity))
     }

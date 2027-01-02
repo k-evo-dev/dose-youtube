@@ -118,7 +118,7 @@ final class Ui {
         column.setGravity(Gravity.CENTER_VERTICAL);
         int side = dp(context, 26);
         column.setPadding(side, side, side, side);
-        column.addView(new Level(context, level), new LinearLayout.LayoutParams(dp(context, 84), dp(context, 92)));
+        column.addView(new Level(context, level), new LinearLayout.LayoutParams(dp(context, 112), dp(context, 80)));
         TextView heading = text(context, title, 32, Color.WHITE, true);
         heading.setPadding(0, dp(context, 32), 0, dp(context, 14));
         if (android.os.Build.VERSION.SDK_INT >= 28) heading.setAccessibilityHeading(true);
@@ -139,10 +139,10 @@ final class Ui {
         return screen;
     }
 
-    /** Le D de Dose, qui se vide à mesure que le temps du jour passe. */
+    /** Le logo de Dose, qui se vide à mesure que le temps du jour passe. */
     static final class Level extends View {
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-        private final Path letter = new Path();
+        private final Path shape = new Path();
         private float level;
 
         Level(Context context, float level) {
@@ -158,15 +158,20 @@ final class Ui {
 
         @Override
         protected void onSizeChanged(int width, int height, int oldWidth, int oldHeight) {
-            float radius = height / 2f;
-            letter.reset();
-            letter.addRoundRect(0, 0, width, height,
-                new float[] {0, 0, radius, radius, radius, radius, 0, 0}, Path.Direction.CW);
+            // Un écran arrondi, presque ovale. Même calcul sur iPhone.
+            float w = width, h = height, x = w / 2, y = h / 2, far = 0.92f, near = 0.08f;
+            shape.reset();
+            shape.moveTo(x, 0);
+            shape.cubicTo(w * far, 0, w, h * near, w, y);
+            shape.cubicTo(w, h * far, w * far, h, x, h);
+            shape.cubicTo(w * near, h, 0, h * far, 0, y);
+            shape.cubicTo(0, h * near, w * near, 0, x, 0);
+            shape.close();
         }
 
         @Override
         protected void onDraw(Canvas canvas) {
-            canvas.clipPath(letter);
+            canvas.clipPath(shape);
             canvas.drawColor(0xFF4A4A4A);
             paint.setColor(RED);
             canvas.drawRect(0, getHeight() * (1 - Math.max(0, Math.min(1, level))), getWidth(), getHeight(), paint);

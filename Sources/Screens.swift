@@ -32,23 +32,28 @@ extension Color {
     }
 }
 
-/// Le D de Dose.
-struct LetterD: Shape {
+/// Le logo de Dose : un écran arrondi, presque ovale.
+struct LogoShape: Shape {
     func path(in rect: CGRect) -> Path {
-        let radius = rect.height / 2
-        let turn = max(rect.minX, rect.maxX - radius)
+        // Un peu plus rond que le logo de YouTube. Même calcul sur Android.
+        let (x, y) = (rect.width / 2 * 0.84, rect.height / 2 * 0.84)
+        let (mid, center) = (rect.midX, rect.midY)
         var path = Path()
-        path.move(to: CGPoint(x: rect.minX, y: rect.minY))
-        path.addLine(to: CGPoint(x: turn, y: rect.minY))
-        path.addArc(center: CGPoint(x: turn, y: rect.midY), radius: radius,
-                    startAngle: .degrees(-90), endAngle: .degrees(90), clockwise: false)
-        path.addLine(to: CGPoint(x: rect.minX, y: rect.maxY))
+        path.move(to: CGPoint(x: mid, y: rect.minY))
+        path.addCurve(to: CGPoint(x: rect.maxX, y: center),
+                      control1: CGPoint(x: mid + x, y: rect.minY), control2: CGPoint(x: rect.maxX, y: center - y))
+        path.addCurve(to: CGPoint(x: mid, y: rect.maxY),
+                      control1: CGPoint(x: rect.maxX, y: center + y), control2: CGPoint(x: mid + x, y: rect.maxY))
+        path.addCurve(to: CGPoint(x: rect.minX, y: center),
+                      control1: CGPoint(x: mid - x, y: rect.maxY), control2: CGPoint(x: rect.minX, y: center + y))
+        path.addCurve(to: CGPoint(x: mid, y: rect.minY),
+                      control1: CGPoint(x: rect.minX, y: center - y), control2: CGPoint(x: mid - x, y: rect.minY))
         path.closeSubpath()
         return path
     }
 }
 
-/// Le D se vide à mesure que le temps du jour passe.
+/// Le logo se vide à mesure que le temps du jour passe.
 struct DoseLevel: View {
     let level: Double
 
@@ -58,7 +63,7 @@ struct DoseLevel: View {
                 Color.empty
                 Color.accent.frame(height: geo.size.height * min(max(level, 0), 1))
             }
-            .clipShape(LetterD())
+            .clipShape(LogoShape())
         }
     }
 }
@@ -91,7 +96,7 @@ struct InkScreen<Content: View>: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
                     DoseLevel(level: level)
-                        .frame(width: 84, height: 92)
+                        .frame(width: 112, height: 80)
                         .padding(.bottom, 18)
                         .accessibilityHidden(true)
                     Text(title)

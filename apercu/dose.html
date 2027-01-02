@@ -71,7 +71,7 @@
   .play { flex: none; position: relative; height: 219px; color: #fff } .play::after { content: ""; position: absolute; inset: 0; background: #0005 } .play > :not(img) { z-index: 1; position: absolute }
   .tools { left: 10px; top: 8px; display: flex; gap: 6px } .tools span { height: 40px; min-width: 40px; padding: 0 9px; border-radius: 20px; background: #0008; display: flex; align-items: center; justify-content: center; gap: 5px; font-size: 13px; font-weight: 600 } .tools .on { background: #E6002E } .tools svg { width: 22px }
   .time { left: 28px; bottom: 38px; padding: 4px 9px; border-radius: 14px; background: #0006; font-size: 14px; font-weight: 600 } .line { left: 30px; right: 30px; bottom: 20px; height: 4px; background: #8d8d8d } .line i { position: absolute; top: 0; bottom: 0 }
-  .pop { position: absolute; z-index: 3; left: 50%; translate: -50%; bottom: 100px; width: 250px; border-radius: 26px; padding: 8px 20px; color: var(--fg); background: color-mix(in srgb, var(--bg) 62%, transparent); backdrop-filter: blur(16px) saturate(1.8); box-shadow: 0 10px 34px #0005, inset 0 0 0 1px #fff3 } .pop div { display: flex; gap: 14px; align-items: center; height: 44px; font-size: 16px }
+  .pop { position: absolute; z-index: 3; left: 50%; translate: -50%; bottom: 100px; width: 250px; border-radius: 26px; padding: 8px 20px; color: #fff; background: #0f0f0fe0; backdrop-filter: blur(16px) saturate(1.8); box-shadow: 0 10px 34px #0005, inset 0 0 0 1px #fff3 } .pop div { display: flex; gap: 14px; align-items: center; height: 44px; font-size: 16px } .pop svg { color: #E6002E }
 </style>
 <main></main>
 <script>
@@ -86,11 +86,11 @@ const I = {
   back: ic("M15 5L8 12l7 7"), play: ic("M8 5l11 7-11 7z"), check: ic("M5 12.500l4.500 4.500L19 7.500"),
   gear: ic("M4 7h9M17 7h3M4 17h3M11 17h9M13 7a2 2 0 1 0 4 0a2 2 0 1 0-4 0M7 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0")
 };
-const D = "M0 0H46A50 50 0 0 1 46 100H0z";
-const dose = (pct, w) => `<svg viewBox="0 0 96 100" style="width:${w}px;flex:none"><clipPath id="d"><path d="${D}"/></clipPath>
-  <g clip-path="url(#d)"><path fill="#4A4A4A" d="M0 0h96v100H0z"/><path fill="#E6002E" d="M0 ${100 - pct}h96v100H0z"/></g></svg>`;
-const snail = () => dose(0, 84), sleeper = dose(30, 84);
-const trail = (pct, left) => `<div class="trail">${dose(100 - pct, 22)}<span style="flex:1">${left}</span>${I.gear}${face(237, 30)}</div>`;
+const D = "M70,0C128.8,0 140,8 140,50C140,92 128.8,100 70,100C11.2,100 0,92 0,50C0,8 11.2,0 70,0Z";
+const dose = (pct, w) => `<svg viewBox="0 0 140 100" style="width:${w}px;flex:none"><clipPath id="d"><path d="${D}"/></clipPath>
+  <g clip-path="url(#d)"><path fill="#4A4A4A" d="M0 0h140v100H0z"/><path fill="#E6002E" d="M0 ${100 - pct}h140v100H0z"/></g></svg>`;
+const snail = () => dose(0, 112), sleeper = dose(30, 112);
+const trail = (pct, left) => `<div class="trail">${dose(100 - pct, 28)}<span style="flex:1">${left}</span>${I.gear}${face(237, 30)}</div>`;
 const glass = on => `<div class="glass">${[[I.home, "Accueil"], [I.subs, "Abonnements"], [I.clock, "À regarder"]].map(([i, n], k) => `<div ${k === on ? 'class="on"' : ""}>${i}</div>`).join("")}</div>`;
 const vid = ([p, f, t, c, d]) => `<div class="vid">${pic(p, 390, 220)}<span>${d}</span><div>${face(f, 38)}<p>${t}<small>${c}</small></p></div></div>`;
 const head = `<div class="yt"><i class="logo"></i><b>YouTube</b>${I.find}</div>`;
@@ -114,8 +114,8 @@ const view = new URLSearchParams(location.search).get("vue") || "youtube";
 if (view === "icone") {
   document.body.innerHTML = `<svg viewBox="0 0 1024 1024" style="display:block;width:100vw;height:100vh">
     <path fill="#0F0F0F" d="M0 0h1024v1024H0z"/>
-    <path fill="#FF0033" d="M282 262H600C770 262 862 372 862 512S770 762 600 762H282C202 762 162 722 162 642V382C162 302 202 262 282 262z"/>
-    <path fill="#fff" d="M424 396L640 512 424 628z" stroke="#fff" stroke-width="20" stroke-linejoin="round"/></svg>`;
+    <path fill="#FF0033" d="M512,254C816.08,254 874,295.28 874,512C874,728.72 816.08,770 512,770C207.92,770 150,728.72 150,512C150,295.28 207.92,254 512,254Z"/>
+    <path fill="#fff" d="M436 404L636 512 436 620z" stroke="#fff" stroke-width="20" stroke-linejoin="round"/></svg>`;
 } else if (view === "youtube") {
   const a = [1015, 824, "Trois jours à pied dans la vallée", "Tom marche • 48 k vues • il y a 2 jours", "18:42"], b = [1039, 250, "La cascade que personne ne connaît", "Noé Photo • 12 k vues • il y a 5 heures", "9:07"],
     c = [429, 152, "Confiture de framboises, la recette simple", "Chez Maya • 210 k vues • il y a 1 an", "6:30"], d = [164, 1074, "Comment je filme la nuit", "Lina R. • 31 k vues • il y a 3 semaines", "14:55"], e = [1043, 237, "Une ville sans voitures", "Plan large • 96 k vues • il y a 1 mois", "22:10"];
@@ -124,7 +124,7 @@ if (view === "icone") {
   const rows = [["Abonnements", "M9 4.500a3.500 3.500 0 1 0 0 7a3.500 3.500 0 1 0 0-7M2.500 20c0-3.600 2.900-5.500 6.500-5.500s6.500 1.900 6.500 5.500M15.500 4.800a3.400 3.400 0 0 1 0 6.400M18 14.900c2.200.7 3.500 2.400 3.500 5.100"], ["Historique", "M4 12a8 8 0 1 0 2.500-5.800L4 8.500M4 4v4.500h4.500M12 8v4l3 2"], ["Vidéos J’aime", "M7 10.500V20H4v-9.500zM7 11l4-7.500c1.500 0 2.300 1 2 2.500L12.400 9.500H19c1 0 1.700 1 1.400 2l-2 7c-.2.900-1 1.500-1.900 1.500H7"], ["Playlists", "M4 6h16M4 12h16M4 18h16"]];
   const glassNow = trail(80, "6 min").replace('<span style="flex:1">6 min</span>', '<span>6 min</span><svg class="i" style="width:20px;color:#E6002E;flex:1 1 0;max-width:20px" viewBox="0 0 24 24"><path d="M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9"/></svg><span style="flex:1"></span>');
   phone("18:05", "dark", glassNow + head + `<div class="play">${pic(1036, 390, 219)}<div class="tools"><span class="on">${ic("M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3")}</span><span class="on">${ic("M5 19.500a9.500 9.500 0 1 1 14 0M12 4.600v1.600M4.200 9.600l1.400.7M19.800 9.600l-1.400.7M12 14L10 8.300")}x1.25</span><span class="on">MAX</span></div>
-    <div class="time">21:41 <span style="opacity:.75">/ 43:46 &nbsp;-22:05</span></div><div class="line"><i style="left:0;width:49.500%;background:#8c1a2b"></i><i style="left:22%;width:5%;background:#f03"></i><i style="left:68%;width:7%;background:#f03"></i><i style="left:49.500%;width:14px;height:14px;top:-5px;margin-left:-7px;border-radius:50%;background:#fff"></i></div></div>
+    <div class="time">21:41 <span style="opacity:.75">/ 43:46 &nbsp;-22:05</span></div><div class="line"><i style="left:0;width:49.500%;background:#e6002e"></i><i style="left:22%;width:5%;background:#6b0014"></i><i style="left:68%;width:7%;background:#6b0014"></i><i style="left:49.500%;width:14px;height:14px;top:-5px;margin-left:-7px;border-radius:50%;background:#fff"></i></div></div>
     <div class="title" style="padding:16px 16px 4px;font-size:19px">Un hiver dans un refuge</div><div class="cap" style="padding-bottom:18px"><span>Plan large • 96 k vues • il y a 1 mois</span></div>` + [d, b].map(vid).join("") + `<div class="pop">${rows.map(([n, p]) => `<div>${ic(p)}${n}</div>`).join("")}</div>` + glass(1), "Lecteur, sablier et menu ouvert");
 } else if (view === "reglages") {
   phone("9:41", "set", `<div class="title">Réglages</div><div class="seg"><div>Léger</div><div class="on">Équilibré</div><div>Strict</div></div>

@@ -336,7 +336,7 @@ struct TopBar: View {
             }
             if store.options.showRemaining, let left = store.remaining {
                 DoseLevel(level: Double(left) / Double(store.options.minutes * 60))
-                    .frame(width: 18, height: 20)
+                    .frame(width: 27, height: 19)
                     .accessibilityHidden(true)
                 Text(left < 60 ? "moins d’une minute" : "\(left / 60) min")
                     .font(.subheadline.weight(.semibold))

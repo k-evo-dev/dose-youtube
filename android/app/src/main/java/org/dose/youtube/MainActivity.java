@@ -10,6 +10,7 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.Rect;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -19,7 +20,6 @@ import android.util.Log;
 import android.util.Patterns;
 import android.view.Gravity;
 import android.view.GestureDetector;
-import android.view.Menu;
 import android.view.MotionEvent;
 import android.view.OrientationEventListener;
 import android.view.View;
@@ -32,7 +32,7 @@ import android.webkit.WebStorage;
 import android.widget.FrameLayout;
 import android.widget.ImageButton;
 import android.widget.LinearLayout;
-import android.widget.PopupMenu;
+import android.widget.PopupWindow;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import java.io.IOException;
@@ -48,6 +48,10 @@ public class MainActivity extends Activity implements Page.Listener {
     private static final String[][] MENU = {
         {"Abonnements", "/feed/subscriptions"}, {"Historique", "/feed/history"},
         {"Vidéos J’aime", "/playlist?list=LL"}, {"Playlists", "/feed/playlists"}
+    };
+
+    private static final int[] MENU_ICONS = {
+        R.drawable.ic_subscriptions, R.drawable.ic_history, R.drawable.ic_liked, R.drawable.ic_playlists
     };
 
     /** Ce que la page dit de la vidéo. */
@@ -275,7 +279,7 @@ public class MainActivity extends Activity implements Page.Listener {
         first.setMargins(dp(-8), 0, dp(4), 0);
         top.addView(back, first);
         level = new Ui.Level(this, 1);
-        top.addView(level, new LinearLayout.LayoutParams(dp(18), dp(20)));
+        top.addView(level, new LinearLayout.LayoutParams(dp(27), dp(19)));
         minutes = Ui.text(this, "", 15, 0, true);
         minutes.setPadding(dp(10), 0, dp(4), 0);
         top.addView(minutes);
@@ -381,14 +385,7 @@ public class MainActivity extends Activity implements Page.Listener {
         });
         if (shorts) addTab("shorts", R.drawable.ic_shorts, "Shorts", current, view -> open("/shorts"));
         addTab("menu", R.drawable.ic_menu, "Abonnements, historique et listes", current, view -> {
-            PopupMenu menu = new PopupMenu(this, view, Gravity.CENTER_HORIZONTAL);
-            for (int i = 0; i < MENU.length; i++) menu.getMenu().add(Menu.NONE, i, i, MENU[i][0]);
-            menu.setOnMenuItemClickListener(item -> {
-                open(MENU[item.getItemId()][1]);
-                return true;
-            });
-            menu.setOnDismissListener(closed -> bar.settle());
-            menu.show();
+            openMenu();
         });
         addTab("later", R.drawable.ic_later, "À regarder plus tard", current, view -> open("/playlist?list=WL"));
         bar.choose(ink(), lastTab.equals("shorts") && shorts ? 1 : lastTab.equals("menu") ? bar.getChildCount() - 2
@@ -548,6 +545,42 @@ public class MainActivity extends Activity implements Page.Listener {
     }
 
     // --- Navigation ---
+
+    /** Le panneau du menu : logos rouges et écriture blanche, toujours sur fond sombre. */
+    private void openMenu() {
+        LinearLayout panel = Ui.column(this);
+        panel.setPadding(dp(8), dp(8), dp(8), dp(8));
+        GradientDrawable back = new GradientDrawable();
+        back.setColor(0xF2161616);
+        back.setCornerRadius(dp(26));
+        panel.setBackground(back);
+        PopupWindow menu = new PopupWindow(panel, dp(250), LayoutParams.WRAP_CONTENT, true);
+        for (int i = 0; i < MENU.length; i++) {
+            String address = MENU[i][1];
+            TextView row = Ui.text(this, MENU[i][0], 17, Color.WHITE, true);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setMinHeight(dp(50));
+            row.setPadding(dp(14), 0, dp(14), 0);
+            row.setCompoundDrawablePadding(dp(16));
+            row.setCompoundDrawablesRelativeWithIntrinsicBounds(MENU_ICONS[i], 0, 0, 0);
+            row.setCompoundDrawableTintList(ColorStateList.valueOf(Ui.RED));
+            row.setBackground(Ui.ripple(null));
+            row.setOnClickListener(touched -> {
+                menu.dismiss();
+                open(address);
+            });
+            panel.addView(row);
+        }
+        menu.setElevation(dp(12));
+        menu.setOutsideTouchable(true);
+        menu.setOnDismissListener(() -> bar.settle());
+        int[] place = new int[2];
+        bar.getLocationInWindow(place);
+        menu.showAtLocation(root, Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL, 0, root.getHeight() - place[1] + dp(12));
+        panel.setAlpha(0);
+        panel.setTranslationY(dp(14));
+        panel.animate().alpha(1).translationY(0).setDuration(160).start();
+    }
 
     private void open(String address) {
         boolean whole = failed || signingIn;
