@@ -262,7 +262,10 @@
     // Le couvercle s'ouvre quand on peut lâcher.
     "#dose-trash path:first-child{transform-origin:5px 7px;transition:transform .18s ease-out}#dose-trash[data-on] path:first-child{transform:rotate(-14deg)}" +
     // « Toutes les vues de cette vidéo ont été supprimées » : on le voit déjà.
-    "html[data-dose-hush] snackbar-container{display:none!important}" +
+    "html[data-dose-hush] :is(snackbar-container,c3-toast){display:none!important}" +
+    // YouTube écrit aussi ce message à la place de la vidéo, dans la liste.
+    "html[data-dose-lists] .ytDismissibleItemReplacedContent{display:none!important}" +
+    "html[data-dose-lists] :is(" + ITEMS + "):has(.ytDismissibleItemReplacedContent){display:none!important}" +
     "#dose-say{position:fixed;left:50%;bottom:120px;transform:translateX(-50%);z-index:30;padding:11px 18px;border-radius:22px;" +
       "background:#1c1c1c;color:#fff;font-size:15px;font-weight:600;white-space:nowrap;pointer-events:none}" +
     // Un fondu entre les pages.
@@ -585,7 +588,8 @@
   // YouTube réutilise les mêmes cases pour d'autres vidéos : seule celle supprimée reste cachée.
   function showReused() {
     document.querySelectorAll("[data-dose-gone]").forEach(function (item) {
-      if (linkOf(item) !== item.getAttribute("data-dose-gone")) item.removeAttribute("data-dose-gone");
+      var id = linkOf(item); // rien : YouTube y a mis son message, la case reste cachée
+      if (id && id !== item.getAttribute("data-dose-gone")) item.removeAttribute("data-dose-gone");
     });
   }
 
@@ -896,14 +900,16 @@
   }
   var halted = 0;
   // iPhone : la vidéo flotte au-dessus des autres applis, puis reprend sa place.
+  // iOS ne l'accepte que dans l'appli, sur un vrai toucher : pas au moment où elle se ferme.
+  function isFloating(video) { return video.webkitPresentationMode === "picture-in-picture"; }
   function float(on) {
     var video = document.querySelector("#movie_player video");
     if (!video || !video.webkitSetPresentationMode) return;
     if (!on) {
-      if (video.webkitPresentationMode === "picture-in-picture") video.webkitSetPresentationMode("inline");
+      if (isFloating(video)) video.webkitSetPresentationMode("inline");
       return;
     }
-    if (!background || video.paused || video.ended || config.paused) return;
+    if (config.paused) return;
     video.disablePictureInPicture = false;
     video.removeAttribute("disablepictureinpicture");
     if (video.webkitSupportsPresentationMode("picture-in-picture")) video.webkitSetPresentationMode("picture-in-picture");
@@ -1024,9 +1030,15 @@
       });
     }));
     var floating = button("Garder la vidéo à l’écran hors de l’appli", [icon(FLOATING)], background, function () {
-      background = !background;
+      var video = document.querySelector("#movie_player video");
+      var canFloat = video && video.webkitSetPresentationMode;
+      background = canFloat ? !isFloating(video) : !background;
+      if (canFloat) float(background);
+      if (canFloat && background) setTimeout(function () {
+        if (!isFloating(video)) note("L’iPhone n’a pas pu faire flotter cette vidéo");
+      }, 1500);
       keep("background", background ? "on" : "off");
-      note(background ? "La vidéo flotte hors de l’appli" : "S’arrête hors de l’appli");
+      note(background ? "La vidéo flotte, tu peux quitter l’appli" : "S’arrête hors de l’appli");
       check();
       redraw();
     });
@@ -1240,6 +1252,7 @@
     if (!style.isConnected) { root.appendChild(style); root.appendChild(blues); }
     turnPage();
     paintBlues();
+    root.toggleAttribute("data-dose-lists", canRemove());
     root.toggleAttribute("data-dose-mix", /[?&]list=RD/.test(location.search));
 
     var path = location.pathname;

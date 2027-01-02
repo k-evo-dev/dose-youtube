@@ -145,11 +145,8 @@ struct MainView: View {
             .sheet(isPresented: $settings) { SettingsView().softFont() }
             .onChange(of: gate) { if $0 != nil { browser.leaveFull() } }
             .onChange(of: phase) { if $0 == .background { browser.leftScreen() } }
-            .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in
-                browser.float(true)
-            }
             .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
-                browser.float(false)
+                browser.cameBack()
             }
     }
 
@@ -162,7 +159,7 @@ struct MainView: View {
                 ZStack(alignment: .top) {
                     WebContainer(browser: browser, background: background, dark: dark)
                         .accessibilityHidden(gate != nil || browser.failed)
-                    if browser.loading {
+                    if browser.loading, browser.signingIn { // ailleurs, les cartes suffisent
                         GeometryReader { geo in
                             Color.accent.frame(width: geo.size.width * browser.progress, height: 3)
                         }

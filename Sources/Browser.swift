@@ -175,15 +175,19 @@ final class Browser: NSObject, ObservableObject {
 
     private var playingPage: WKWebView { video.isEmpty ? mini ?? view : view }
 
-    /// Juste avant de quitter l'écran (`true`), la vidéo se met à flotter. Au retour, elle reprend sa place.
-    /// Ce code compte comme un geste de l'utilisateur : sinon iOS refuserait.
-    func float(_ on: Bool) {
-        guard background else { return }
-        playingPage.evaluateJavaScript("window.__dose && window.__dose.float(\(on)); null", completionHandler: nil)
+    private var away = false
+
+    /// De retour dans l'appli, la vidéo flottante reprend sa place. Elle part du bouton du lecteur (dose.js) :
+    /// iOS refuse de la lancer pendant que l'appli se ferme.
+    func cameBack() {
+        guard away else { return } // le centre de contrôle, par exemple, ne compte pas
+        away = false
+        playingPage.evaluateJavaScript("window.__dose && window.__dose.float(false); null", completionHandler: nil)
     }
 
     /// L'appli quitte l'écran. iOS coupe la vidéo : on la relance si c'est demandé.
     func leftScreen() {
+        away = true
         let page = playingPage
         guard background else { return page.pauseAllMediaPlayback() }
         for delay in [0.1, 0.6, 1.5] {

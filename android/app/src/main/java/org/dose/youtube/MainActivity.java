@@ -737,7 +737,7 @@ public class MainActivity extends Activity implements Page.Listener {
     public void onProgress(Page from, int percent) {
         if (from != page) return;
         progress.setProgress(percent);
-        progress.setVisibility(percent < 100 ? View.VISIBLE : View.GONE);
+        progress.setVisibility(signingIn && percent < 100 ? View.VISIBLE : View.GONE);
     }
 
     @Override
