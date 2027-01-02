@@ -10,11 +10,25 @@ etat() {
   adb forward tcp:9222 "localabstract:webview_devtools_remote_$(adb shell pidof $APP | tr -d '\r')" > /dev/null
   node android/etat.js "$@" || true
 }
+milieu() {
+  NOM="$1" node -e '
+    const x = require("fs").readFileSync("captures/ecran.xml", "utf8").split("<node").find(n => n.includes(`"${process.env.NOM}"`));
+    const b = x.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]/).slice(1).map(Number);
+    console.log((b[0] + b[2]) >> 1, (b[1] + b[3]) >> 1)'
+}
 # Android tue parfois cet outil quand il manque de mémoire : on réessaie.
 ecran() {
   for essai in 1 2 3 4; do
     adb shell rm -f /sdcard/ecran.xml || true
-    if adb shell uiautomator dump /sdcard/ecran.xml > /dev/null && adb pull /sdcard/ecran.xml captures/ecran.xml > /dev/null; then return 0; fi
+    if adb shell uiautomator dump /sdcard/ecran.xml > /dev/null && adb pull /sdcard/ecran.xml captures/ecran.xml > /dev/null; then
+      # L'accueil du téléphone virtuel rame parfois et affiche un message par-dessus : on le ferme. Pas ceux de Dose.
+      if grep -q "isn't responding\|isn&apos;t responding" captures/ecran.xml && ! grep -q "Dose YT isn" captures/ecran.xml; then
+        adb shell input tap $(milieu "Wait")
+        sleep 4
+        continue
+      fi
+      return 0
+    fi
     sleep 3
   done
   rate "écran illisible"
@@ -92,12 +106,6 @@ photo 7-sortie 6
 etat "après la sortie"
 voit "À regarder plus tard" "sortie du plein écran"
 # La pastille glisse de la maison jusqu'à l'horloge.
-milieu() {
-  NOM="$1" node -e '
-    const x = require("fs").readFileSync("captures/ecran.xml", "utf8").split("<node").find(n => n.includes(`"${process.env.NOM}"`));
-    const b = x.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]/).slice(1).map(Number);
-    console.log((b[0] + b[2]) >> 1, (b[1] + b[3]) >> 1)'
-}
 adb shell input swipe $(milieu "Accueil") $(milieu "À regarder plus tard") 800
 sleep 12
 etat "glissement de la barre" | tee captures/barre.txt
