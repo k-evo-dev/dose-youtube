@@ -571,7 +571,7 @@ public class MainActivity extends Activity implements Page.Listener {
             skeleton.setAlpha(1);
             skeleton.setVisibility(View.VISIBLE);
             // Si la page ne répond jamais, on la montre quand même.
-            clock.postDelayed(patience, 12000);
+            clock.postDelayed(patience, 30000);
         } else if (skeleton.getVisibility() == View.VISIBLE) {
             skeleton.animate().alpha(0).setDuration(250).withEndAction(() -> skeleton.setVisibility(View.GONE)).start();
         }

@@ -58,7 +58,7 @@ final class Stage: UIView {
             // Si la page ne répond jamais, on la montre quand même.
             let end = DispatchWorkItem { [weak self] in self?.waiting = false }
             patience = end
-            DispatchQueue.main.asyncAfter(deadline: .now() + 12, execute: end)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 30, execute: end)
         } else {
             UIView.animate(withDuration: 0.25) {
                 self.skeleton.alpha = 0

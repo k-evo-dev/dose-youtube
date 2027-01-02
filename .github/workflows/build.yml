@@ -81,7 +81,10 @@ jobs:
           }
           va "" "page=/$" 1-depart
           va "/watch?v=aqz-KE-bpKQ" "video=aqz.* plein=false couche=false barre=true" 3-video
-          va petit "petit=true .*page=/$" 4-petit-lecteur
+          echo petit > "$D/ordre"
+          photo 4-cartes 3
+          cat "$D/etat"
+          va "" "petit=true .*page=/$" 4-petit-lecteur
           va grand "video=aqz.* petit=false .*barre=true" 5-video-agrandie
           va plein "plein=true couche=true barre=false" 6-plein-ecran
           va sortie "plein=false couche=false barre=true" 7-sortie
@@ -94,7 +97,7 @@ jobs:
           name: captures
           path: captures
       - if: always()
-        run: bash .github/vignettes.sh captures/1-ch*.png captures/2*.png captures/3*.png captures/4*.png captures/5*.png
+        run: bash .github/vignettes.sh captures/2*.png captures/3*.png captures/4*.png
       - if: always()
         run: bash .github/vignettes.sh captures/6*.png captures/7*.png captures/8*.png captures/9*.png
 
