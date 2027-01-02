@@ -46,6 +46,8 @@ Répondre en français, simplement. Version YouTube de Dose Instagram (dossier v
 - YouTube refuse de lire les vidéos sur les serveurs de GitHub (« not a bot ») : l'essai envoie lui-même le signal du petit lecteur (`android/etat.js`). Ne pas chercher à contourner.
 - v1.18 (2 janvier 2027) : essais iPhone et Android virtuels passés étape par étape (petit lecteur, plein écran couché, sortie, recherche, menu). Pas essayés sur un vrai téléphone : son en arrière-plan, signet avec un compte, rotation à la main, clignotement du menu.
 - v1.22 (2 janvier 2027) : publiée et installée sur l'iPhone de l'utilisateur. Essais virtuels iPhone et Android passés. À confirmer avec un compte : glisser pour supprimer (historique, À regarder plus tard).
+- v1.26 (2 janvier 2027) : publiée pour iPhone seulement (sans APK) et envoyée sur l'iPhone de l'utilisateur. À confirmer sur le téléphone : vidéo flottante, cartes de chargement (jamais vues en capture), message de suppression caché.
+- Android : l'utilisateur ne s'en sert pas, ne pas y passer de temps. L'essai virtuel Android échoue (« écran illisible ») ; l'iPhone sort quand même.
 - Les captures se lisent sans compte GitHub : `.github/vignettes.sh` les met dans les messages de la fabrication (`IMG <nom> <n> <base64>`).
 - Un envoi sur `main` fabrique tout et publie une Release. La branche `android` ne fabrique que l'APK.
 - Le numéro de version (1.N, N = numéro de fabrication) est dans le nom des fichiers et en bas des réglages : le 1er janvier, un ancien fichier avait été réinstallé par erreur.
