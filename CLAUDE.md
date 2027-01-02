@@ -20,7 +20,7 @@ Répondre en français, simplement. Version YouTube de Dose Instagram (dossier v
 - Menu du milieu : logos rouges, écriture blanche, fond toujours sombre.
 - Roue de YouTube cachée dans le lecteur (elle fait double emploi). Mode ambiant toujours activé : cookie `PREF`, `f7`, bit 0x40.
 - Historique et À regarder plus tard : glisser à gauche supprime, par le menu trois points de YouTube. Jamais essayé avec un compte.
-- Son activé une fois dans une liste : gardé pour les suivantes.
+- Son activé une fois dans une liste : gardé pour les suivantes. Sauf la musique : YouTube n'y met pas de bouton son et la garde muette.
 - Sur GitHub, présenter les fonctions simplement, sans dire que ce sont des modifications.
 - Téléchargement de vidéos : pas fait, YouTube l'interdit et il faudrait contourner sa protection.
 - Toujours une sortie : flèche retour en haut hors de l'accueil, maison qui rouvre l'accueil, barre cachée seulement par un vrai panneau.

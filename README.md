@@ -29,6 +29,7 @@ Photos : picsum.photos (Unsplash). Police sur Android : Nunito (licence OFL).
 - Un signet à côté de chaque vidéo l'enregistre dans À regarder plus tard.
 - Dans l'historique et À regarder plus tard : glisse une vidéo vers la gauche pour la supprimer.
 - Dans l'accueil, active le son une fois : il reste activé pour les vidéos suivantes. Coupe-le, il reste coupé.
+  (YouTube passe toujours la musique sans le son dans les listes.)
 - Petit lecteur : glisse la vidéo vers le bas, elle continue dans un coin pendant que tu navigues.
 - Thème clair, sombre ou couleur au choix, images en noir et blanc.
 - Temps restant à l'écran et bilan de la semaine, gardés sur le téléphone.

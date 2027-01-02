@@ -634,6 +634,9 @@
   // Le son activé sur une vidéo de l'accueil reste activé pour les suivantes.
   var sound = keep("sound") === "on";
   function unmute(video) {
+    // Sans ce bouton (musique), YouTube impose le silence : insister ferait grésiller.
+    var list = video.closest("ytm-video-preview,#video-preview-portal");
+    if (!list || !list.querySelector(".ytmMuteButtonButton")) return;
     var p = video.closest(".html5-video-player");
     if (p && p.unMute) p.unMute();
     video.muted = false;
