@@ -55,7 +55,7 @@ final class Browser: NSObject, ObservableObject {
 
     /// La page affichée. Le petit lecteur est une seconde page, posée par-dessus.
     private(set) var view: WKWebView
-    private var mini: WKWebView?
+    private(set) var mini: WKWebView?
     let stage = Stage()
     var onVideo: () -> Void = {}
 

@@ -78,7 +78,7 @@ jobs:
             echo "::error::essai iPhone, $3 : $(cat "$D/etat")"
             exit 1
           }
-          va "" "page=/$" 2-depart
+          va "" "page=/$" 1-depart
           va "/watch?v=aqz-KE-bpKQ" "video=aqz.* plein=false couche=false barre=true" 3-video
           va petit "petit=true .*page=/$" 4-petit-lecteur
           va grand "video=aqz.* petit=false .*barre=true" 5-video-agrandie
