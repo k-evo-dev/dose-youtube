@@ -160,7 +160,8 @@ jobs:
   # Met les deux applis et le manuel sur la page de téléchargement, si tout a marché.
   publier:
     needs: [iphone, essai, android]
-    if: github.ref == 'refs/heads/main'
+    # Un essai Android raté n'empêche pas de publier l'iPhone : la version sort alors sans l'APK.
+    if: ${{ !cancelled() && github.ref == 'refs/heads/main' && needs.iphone.result == 'success' && needs.essai.result == 'success' }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -172,10 +173,15 @@ jobs:
           merge-multiple: true
       - env:
           GH_TOKEN: ${{ github.token }}
+          ANDROID: ${{ needs.android.result }}
         # Le numéro est dans le nom du fichier, pour ne pas le confondre avec un ancien.
         run: |
           V="1.${{ github.run_number }}"
           mv DoseYouTube.ipa "DoseYouTube-iPhone-$V.ipa"
-          mv DoseYouTube.apk "DoseYouTube-Android-$V.apk"
-          gh release create "v$V" "DoseYouTube-iPhone-$V.ipa" "DoseYouTube-Android-$V.apk" INSTALLATION.md \
+          FICHIERS=("DoseYouTube-iPhone-$V.ipa" INSTALLATION.md)
+          if [ "$ANDROID" = success ]; then
+            mv DoseYouTube.apk "DoseYouTube-Android-$V.apk"
+            FICHIERS+=("DoseYouTube-Android-$V.apk")
+          fi
+          gh release create "v$V" "${FICHIERS[@]}" \
             --target "$GITHUB_SHA" --title "Dose YouTube $V" --notes-file INSTALLATION.md
