@@ -19,7 +19,15 @@ ecran() {
   done
   rate "écran illisible"
 }
-voit() { ecran; grep -q "$1" captures/ecran.xml && echo "OK : $2" || { grep -oE '(text|content-desc)="[^"]+"' captures/ecran.xml; rate "$2"; }; }
+# L'écran virtuel est parfois en retard, ou couvert par un message d'Android : on regarde plusieurs fois.
+voit() {
+  for fois in 1 2 3 4; do
+    ecran
+    if grep -q "$1" captures/ecran.xml; then echo "OK : $2"; return 0; fi
+    sleep 5
+  done
+  rate "$2, vu : $(grep -oE '(text|content-desc)="[^"]+"' captures/ecran.xml | head -14 | cut -c1-70 | tr '\n' ' ')"
+}
 # Touche le milieu de l'élément qui porte ce nom.
 touche() {
   ecran
